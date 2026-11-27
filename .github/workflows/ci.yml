@@ -48,6 +48,12 @@ jobs:
       # validate --strict, audit, Pint, PHPStan e Pest.
       - run: composer check
 
+      # Logica pura del setup guidato (bin/setup.php, nella root): nessuna
+      # dipendenza, qui gira su tutta la matrice, quindi anche sul minimo PHP 8.2.
+      - name: Test del setup (bin/setup.php)
+        working-directory: .
+        run: php tests/setup-test.php
+
   root-php:
     name: Root Bedrock
     runs-on: ubuntu-latest
@@ -100,6 +106,12 @@ jobs:
       - name: Pint (root)
         if: steps.auth.outputs.available == 'true'
         run: vendor/bin/pint --test
+
+      # Con il vendor installato i test rileggono il .env generato anche con il
+      # parser di vlucas/phpdotenv (round-trip degli escape).
+      - name: Test del setup (bin/setup.php)
+        if: steps.auth.outputs.available == 'true'
+        run: php tests/setup-test.php
 
   frontend:
     name: Frontend

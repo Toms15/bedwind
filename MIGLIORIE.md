@@ -58,9 +58,10 @@
 | M45 | ✅ | File `config/environments/production.php` | Config | 🟠 | S | – |
 | M46 | ✅ | Set di icone Phosphor Icons (componente Blade, solo icone usate) | Frontend | 🟠 | M | M31 |
 | M47 | ✅ | Wizard per nuovi blocchi ACF (`npm run make:block`) | DX | 🟠 | M | M29, M30, M46 |
-| M48 | ⬜ | Setup guidato del progetto (`php bin/setup.php`) | DX | 🟠 | M | M47 |
+| M48 | ✅ | Setup guidato del progetto (`php bin/setup.php`) | DX | 🟠 | M | M47 |
 | M49 | ✅ | Campo gallery nel wizard e `<x-ui.image>` tollerante (ID, array ACF, WP_Post) | Blocchi | 🟠 | S | M47 |
 | M50 | ✅ | Styleguide: utility in un layer dedicato (varianti responsive sovrascritte da app.css) | Frontend | 🔴 | S | — |
+| M51 | ⬜ | Aggiornare symfony/routing e http-kernel del tema (advisory 2026-11-25, CI rossa) | Sicurezza | 🔴 | S | — |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 

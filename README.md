@@ -42,6 +42,51 @@ Servono:
 - **MySQL**: il servizio MySQL di Herd Pro, [DBngin](https://dbngin.com) o un qualunque server MySQL/MariaDB locale;
 - **Node.js** tramite [nvm](https://github.com/nvm-sh/nvm), WP-CLI e una licenza ACF Pro (vedi [Requisiti](#requisiti)).
 
+### Setup guidato (`php bin/setup.php`)
+
+Il modo più rapido per un clone nuovo: lo script fa le domande e poi esegue in ordine i passi 1–5 qui sotto. Non ha dipendenze (gira prima di `composer install`, con PHP >= 8.2).
+
+```bash
+git clone <repository-url> project-name
+cd project-name
+
+# Crea prima il database vuoto (es. con Sequel Ace: project_name, utf8mb4)
+php bin/setup.php
+```
+
+Chiede il nome del sito Herd (`https://<nome>.test`), l'ambiente, i dati del database, la chiave di licenza ACF Pro con l'URL del sito per cui è attivata, poi titolo del sito, username ed email dell'admin e lingua (`it_IT` o `en_US`). Le password si digitano senza eco e non vengono mai stampate. Poi:
+
+1. controlla Composer, npm, Node (la versione deve soddisfare `engines` del tema: altrimenti `nvm install` nel tema), Herd e WP-CLI (`wp` globale; `vendor/bin/wp` solo se il progetto richiede `wp-cli/wp-cli-bundle` con Composer, oggi non lo fa);
+2. scrive `.env` da `.env.example` con salt nuovi e `auth.json` con permessi 600, e verifica che entrambi siano in `.gitignore`;
+3. esegue `composer install` nella root e nel tema, `npm ci` e `npm run build` nel tema, `herd link` e `herd secure`;
+4. verifica la connessione al database (`wp db check`): se fallisce si ferma e spiega di creare il database e rilanciare;
+5. installa WordPress (`wp core install`, con una password admin generata) e **mostra subito utente e password, una sola volta**; poi verifica uno per uno lingua, tema `sage`, permalink `/%postname%/` (impostati solo se non c'è una struttura) e ACF Pro, e li imposta se serve.
+
+La password admin compare solo nel riquadro subito dopo l'installazione, anche se un passo successivo fallisce: salvala subito (persa? `wp user reset-password <utente> --show-password`). Il riepilogo finale mostra URL del sito e dell'admin, l'utente e i prossimi passi (avviare `npm run dev`, vedi [6. Avviare il dev server del tema](#6-avviare-il-dev-server-del-tema)). Lo script non crea il database, non importa dump e non crea contenuti di esempio.
+
+È **rilanciabile**: i passi già fatti vengono saltati (dipendenze allineate ai lock, build presente, sito Herd già collegato, WordPress già installato, tema e plugin già attivi) e `.env`/`auth.json` esistenti vengono tenuti salvo conferma; un `.env` sostituito viene salvato in `.env.backup-<AAAAMMGG-HHMMSS>Z` (ora UTC, permessi 600). Con un `.env` tenuto i flag del `.env` vengono ignorati, con un avviso. Se un passo fallisce, lo script si ferma con il motivo e il comando per riprendere. La lingua viene impostata dopo un'installazione nuova o con `--locale`; su un sito già installato viene solo verificata (se è ancora `en_US` lo script suggerisce `--locale=it_IT`, che è anche il comando indicato quando il passo della lingua fallisce). Ctrl-C, SIGTERM e SIGHUP interrompono lo script e riattivano l'eco del terminale.
+
+| Opzione                                                                   | Effetto                                                                                                                                              |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--dry-run`                                                               | mostra i passi e i valori del `.env` (senza segreti), senza scrivere file né eseguire comandi; i valori obbligatori mancanti diventano un segnaposto |
+| `--yes`                                                                   | nessuna domanda: valori dai flag, poi i default; `.env` e `auth.json` esistenti vengono tenuti                                                       |
+| `--name`, `--env`, `--db-name`, `--db-user`, `--db-password`, `--db-host` | valori del `.env`                                                                                                                                    |
+| `--acf-key`, `--acf-url`                                                  | credenziali ACF Pro per `auth.json`                                                                                                                  |
+| `--title`, `--admin-user`, `--admin-email`, `--locale`                    | installazione di WordPress                                                                                                                           |
+| `--keep-env`/`--overwrite-env`, `--keep-auth`/`--overwrite-auth`          | risposta alla domanda su `.env` e `auth.json` esistenti                                                                                              |
+| `--skip-wp`                                                               | si ferma dopo Herd: database e WordPress restano da fare (es. per importare un dump)                                                                 |
+
+Elenco completo: `php bin/setup.php --help`. Senza un terminale interattivo (script, CI) serve `--yes` o `--dry-run`. Le password passate come flag (`--db-password`, `--acf-key`) restano nella cronologia della shell e compaiono nella lista dei processi: usa invece le variabili d'ambiente `SETUP_DB_PASSWORD` e `SETUP_ACF_KEY`, che lo script toglie dall'ambiente prima di avviare altri comandi. Il valore di nome, utente e password del database viene segnalato se `config/application.php` lo trasformerebbe (`true`/`false`/`null`, cifre con zeri iniziali, virgolette ai lati). Se c'è `COMPOSER_AUTH` con le credenziali ACF Pro, `auth.json` non viene chiesto.
+
+```bash
+SETUP_ACF_KEY=… php bin/setup.php --yes --name=project-name --db-name=project_name \
+  --acf-url=https://www.example.com --title="Project name" --admin-email=admin@example.test
+```
+
+La logica dello script (validazioni, escape dei valori nel `.env`, rilevamento dei passi) è in `bin/setup/functions.php`, con i test in `tests/setup-test.php` (`composer test:setup`, inclusi in `composer check` e nella CI): unità per la logica pura e smoke test del runner con binari finti (`tests/fixtures/fake-tool.php`) al posto di composer, npm, node, herd e wp. `SETUP_TEST_VERBOSE=1` mostra l'output di ogni run.
+
+I passi seguenti descrivono lo stesso setup a mano.
+
 ### 1. Clonare e collegare il sito
 
 ```bash
@@ -280,7 +325,7 @@ composer lint:fix
 composer analyse
 composer test
 
-# Tutto (CI): validate --strict, audit e Pint della root, poi `composer check` del tema
+# Tutto (CI): validate --strict, audit, Pint e test del setup della root, poi `composer check` del tema
 composer check
 ```
 
@@ -290,11 +335,11 @@ Gli stessi script esistono nel tema (`composer lint`, `analyse`, `test`, `check`
 
 `.github/workflows/ci.yml` gira a ogni push su `main` e su ogni pull request (una nuova push su una PR annulla il run precedente). Il workflow ha solo il permesso `contents: read`. Ogni action è fissata allo SHA di un commit (con la versione in un commento); Dependabot aggiorna SHA e commento insieme.
 
-| Job                                                                                                                                                              | Cosa esegue                                                                                                                                                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tema PHP 8.2 / 8.3 / 8.4**                                                                                                                                     | in `web/app/themes/sage`: `composer install` + `composer check` (validate --strict, audit, Pint, PHPStan, Pest). Solo pacchetti pubblici, nessuna credenziale.                                      |
-| **Root Bedrock** (PHP 8.3: il lock della root include Pint 1.32, che richiede PHP 8.3, quindi un install completo con gli strumenti di sviluppo fallisce su 8.2) | `composer validate --strict`, `composer install` (ACF Pro tramite `COMPOSER_AUTH`, traduzioni di WordPress tramite wp-translation-downloader), `composer audit --locked`, `vendor/bin/pint --test`. |
-| **Frontend** (Node da `.nvmrc`, cioè l'ultima 22.x)                                                                                                              | in `web/app/themes/sage`: `npm ci`, `npm run lint`, `npm run blocks:manifest:check`, `npm run icons:check`, `npm run test:js`, `npm run build`. Non servono né `vendor/` né `.env`.                 |
+| Job                                                                                                                                                              | Cosa esegue                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tema PHP 8.2 / 8.3 / 8.4**                                                                                                                                     | in `web/app/themes/sage`: `composer install` + `composer check` (validate --strict, audit, Pint, PHPStan, Pest). Solo pacchetti pubblici, nessuna credenziale. Dalla root, `php tests/setup-test.php` (test del setup guidato, così girano anche su PHP 8.2).                                 |
+| **Root Bedrock** (PHP 8.3: il lock della root include Pint 1.32, che richiede PHP 8.3, quindi un install completo con gli strumenti di sviluppo fallisce su 8.2) | `composer validate --strict`, `composer install` (ACF Pro tramite `COMPOSER_AUTH`, traduzioni di WordPress tramite wp-translation-downloader), `composer audit --locked`, `vendor/bin/pint --test`, `php tests/setup-test.php` (con il vendor, anche il round-trip del `.env` con phpdotenv). |
+| **Frontend** (Node da `.nvmrc`, cioè l'ultima 22.x)                                                                                                              | in `web/app/themes/sage`: `npm ci`, `npm run lint`, `npm run blocks:manifest:check`, `npm run icons:check`, `npm run test:js`, `npm run build`. Non servono né `vendor/` né `.env`.                                                                                                           |
 
 ### Secret da creare su GitHub
 
@@ -425,6 +470,7 @@ wp rewrite flush
 ```
 project-name/
 ├── .github/                # Workflow CI e configurazione di Dependabot
+├── bin/                    # setup.php (setup guidato) e la sua logica in setup/
 ├── config/                 # Configurazione Bedrock (application.php + environments/)
 ├── web/                    # Docroot
 │   ├── app/
@@ -438,6 +484,7 @@ project-name/
 │   ├── wp-config.php       # Carica config/application.php
 │   └── index.php           # Entry point
 ├── logs/                   # debug.log in development (fuori dalla webroot, non versionato)
+├── tests/                  # Test del setup guidato (php tests/setup-test.php)
 ├── vendor/                 # Dipendenze Composer
 ├── .env                    # Configurazione dell'ambiente (non committarlo mai)
 ├── auth.json               # Credenziali ACF Pro (non committarlo mai)

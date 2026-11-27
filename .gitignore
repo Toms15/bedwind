@@ -34,6 +34,8 @@ web/.htaccess
 # Composer
 /vendor
 auth.json
+# File temporanei e copie di auth.json (bin/setup.php scrive auth.json.tmp-…)
+auth.json.*
 
 # WP-CLI
 wp-cli.local.yml

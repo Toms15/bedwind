@@ -63,6 +63,7 @@
 | M50 | ✅ | Styleguide: utility in un layer dedicato (varianti responsive sovrascritte da app.css) | Frontend | 🔴 | S | — |
 | M51 | ✅ | Aggiornare symfony/routing e http-kernel del tema (advisory 2026-11-25, CI rossa) | Sicurezza | 🔴 | S | — |
 | M52 | ✅ | `BlockFields::read()`: lettura dei campi del blocco in un modulo PHP, il wizard emette solo lo schema | Blocchi | 🟠 | M | M47, M49 |
+| M53 | ✅ | Upload SVG: test di caratterizzazione e predicati unici per nome e contenuto | Sicurezza | 🟠 | M | M06 |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 
@@ -558,6 +559,27 @@
   - Test: Pest tabellari su `read()` per tipo (URL `javascript:`, ID di un PDF nel campo image, select fuori whitelist, riga di repeater vuota, tipo sconosciuto); i test JS del wizard verificano lo schema emesso.
   - Nessuna migrazione per i blocchi già generati nei clone: solo una nota nel README.
 - **Glossario:** termini in `GLOSSARY.md` (Blocco, View del blocco, Template di modulo, Impostazioni blocco, Campo del blocco).
+
+### M53 – Upload SVG: test e predicati unici 🟠 M
+*Fonte: architecture review del 2026-11-30, candidato 4 (grilling con l'utente)*
+- **Problema**
+  - `app/svg.php` è il codice più critico per la sicurezza del tema (XSS persistente, gzip bomb) e non ha test.
+  - La regola "il nome è SVG" (estensioni `svg`/`svgz`) è scritta tre volte (`filter_upload_mimes`, `sanitize_upload`, `reject_upload_bits`).
+  - Ci sono due rilevatori di contenuto diversi: `sanitize_upload` usa `finfo`, che riconosce `image/svg+xml` solo se il file inizia con `<svg` o `<?xml` (con un commento o una riga vuota in testa diventa `text/plain`); `reject_upload_bits` cerca `<svg` in qualunque punto.
+  - `is_svg_content` decomprime fino a 10 MB e considera SVG tutto quello che va oltre.
+- **Decisioni (grilling)**
+  - Prima i test di caratterizzazione sull'interface di oggi, poi un consolidamento piccolo. Nessuna classe "politica": c'è un solo chiamante per hook.
+  - Test Pest con file temporanei veri, `enshrined/svg-sanitize` vero e `finfo` vero; Brain Monkey solo per WordPress (`user_can`, `wp_get_current_user`, `apply_filters`, `__`, `get_post_mime_type`, `get_attached_file`). La gzip bomb si genera nel test.
+  - Casi: `sanitize_upload` (`<script>`, `onload`, `href` remoto ripuliti; `.svgz` rifiutato; SVG rinominato `.png` rifiutato, anche con un commento in testa; PNG vero rinominato `.svg` rifiutato; senza capability rifiutato; file vuoto rifiutato; file non SVG e `error` già presente intatti); `reject_upload_bits` (estensione svg/svgz, contenuto SVG con nome qualsiasi, gzip con SVG, gzip bomb, file non SVG); `filter_upload_mimes` (con e senza capability, `svgz` sempre rimosso); `dimensions`/`attachment_metadata` (width/height, viewBox, valori invalidi, allegati non SVG).
+  - `App\Svg\is_svg_name(string $name): bool` per le estensioni `svg` e `svgz`, usato dai tre hook.
+  - `App\Svg\is_svg_content(string $bits): bool`: SVG se la radice del documento è `<svg`, dopo BOM, spazi, `<?xml`, commenti e `<!DOCTYPE`. Non basta che il testo contenga `<svg`. Per un gzip si decomprimono solo i primi 64 KB; un gzip di cui non si decodifica nemmeno la testa conta come SVG (fail-closed).
+  - `sanitize_upload` e `reject_upload_bits` usano lo stesso `is_svg_content`; in `sanitize_upload` `finfo` resta come segnale in più (SVG se lo dice uno dei due).
+  - La capability resta letta dall'utente corrente con `wp_get_current_user()`.
+- **Decisioni dopo la review**
+  - Il fail-closed vale solo quando la testa da 64 KB è troncata: un documento completo con prologo non chiuso (es. un `.txt` che inizia con `<?php` senza `?>`) non è SVG.
+  - BOM UTF-16 LE/BE: la testa viene convertita in UTF-8 prima della scansione, quindi i `.txt` UTF-16 legittimi restano accettati. UTF-32 non è gestito.
+  - Gzip multi-member: i dati dopo il primo membro contano come testa troncata.
+  - Riconosciuti anche la radice con prefisso di namespace (`<svg:svg>`), le PI nel subset interno del DOCTYPE e i literal dell'external ID con `>` o `[`.
 
 ## Già a posto (verificato)
 - I salt vengono da env.

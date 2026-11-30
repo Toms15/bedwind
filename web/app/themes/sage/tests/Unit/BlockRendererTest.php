@@ -6,8 +6,9 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 
 /**
- * Mock di get_field() con i valori dei campi del blocco dati (campi mancanti: null)
- * e di sanitize_hex_color() con un validatore #rgb/#rrggbb minimo.
+ * Mock di get_field() con i valori dei campi del blocco dati (campi mancanti: null),
+ * di sanitize_hex_color() con un validatore #rgb/#rrggbb minimo e di
+ * sanitize_url() che scarta solo javascript:.
  *
  * @param  array<string, mixed>  $fields
  */
@@ -16,6 +17,9 @@ function fake_block_fields(array $fields): void
     Functions\when('get_field')->alias(fn (string $name) => $fields[$name] ?? null);
     Functions\when('sanitize_hex_color')->alias(
         fn (string $color) => preg_match('/^#([a-f0-9]{3}){1,2}$/i', $color) ? $color : null
+    );
+    Functions\when('sanitize_url')->alias(
+        fn (string $url) => str_starts_with(strtolower(trim($url)), 'javascript:') ? '' : $url
     );
 }
 
@@ -55,6 +59,17 @@ describe('settings', function () {
             ->and(BlockRenderer::data([])['settings']['id'])->toBe('');
     });
 
+    test('compone lo stile inline della section con i colori validi', function (array $colors, string $style) {
+        fake_block_fields($colors);
+
+        expect(BlockRenderer::data([])['section_style'])->toBe($style);
+    })->with([
+        'entrambi' => [['background_color' => '#112233', 'text_color' => '#fff'], 'background-color: #112233; color: #fff;'],
+        'solo sfondo' => [['background_color' => '#112233'], 'background-color: #112233;'],
+        'solo testo, sfondo non valido' => [['background_color' => 'red', 'text_color' => '#fff'], 'color: #fff;'],
+        'nessuno' => [[], ''],
+    ]);
+
     test('scarta i colori non validi', function () {
         fake_block_fields(['background_color' => '#112233', 'text_color' => 'red']);
 
@@ -80,11 +95,16 @@ describe('contents', function () {
         [null, 'h2', 'h3'],
     ]);
 
-    test('normalizza il repeater dei pulsanti in una lista', function () {
-        fake_block_fields(['buttons' => [3 => ['button' => ['url' => '/a']], 7 => ['button' => ['url' => '/b']]]]);
+    test('normalizza i pulsanti con la regola del link e scarta quelli non validi', function () {
+        fake_block_fields(['buttons' => [
+            3 => ['button' => ['url' => '/a', 'title' => 'A', 'target' => '_blank']],
+            5 => ['button' => ['url' => 'javascript:alert(1)', 'title' => 'X']],
+            6 => ['button' => null],
+            7 => ['button' => ['url' => '/b', 'title' => '', 'target' => '_top']],
+        ]]);
         expect(BlockRenderer::data([])['contents']['buttons'])->toBe([
-            ['button' => ['url' => '/a']],
-            ['button' => ['url' => '/b']],
+            ['url' => '/a', 'target' => '_blank', 'label' => 'A'],
+            ['url' => '/b', 'target' => '_self', 'label' => '/b'],
         ]);
 
         fake_block_fields(['buttons' => false]);

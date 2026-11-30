@@ -92,8 +92,11 @@ const TYPE_ALIASES = {
  *  - i campi del gruppo condiviso "Impostazioni blocco" (block == all);
  *  - title_formatting e buttons, letti da BlockRenderer::data() con una forma
  *    precisa (title_formatting viene aggiunto dal wizard insieme a "title");
- *  - le variabili usate dalla view e dal modulo generati (ogni campo diventa
- *    una variabile $<name>) e quelle riservate di Blade.
+ *  - le variabili del modulo generato (ogni campo diventa una variabile
+ *    $<name>): le chiavi di BlockRenderer::data() passate dalla view, le
+ *    variabili dei cicli (item per il repeater, image_id per la gallery) e le
+ *    variabili della view, che @include passa anche al modulo (block, data,
+ *    fields); infine quelle riservate di Blade.
  */
 export const RESERVED_NAMES = new Set([
   'padding',
@@ -110,9 +113,7 @@ export const RESERVED_NAMES = new Set([
   'contents',
   'spacings',
   'section_style',
-  'to_link',
-  'rows',
-  'row',
+  'fields',
   'item',
   'image_id',
   'attributes',
@@ -371,7 +372,7 @@ export function validateFieldName(name, { taken = [], topLevel = true } = {}) {
   }
 
   if (topLevel && RESERVED_NAMES.has(name)) {
-    return `Nome "${name}" riservato (gruppo condiviso, BlockRenderer::data() o variabili della view).`;
+    return `Nome "${name}" riservato (gruppo condiviso, BlockRenderer::data() o variabili del modulo).`;
   }
 
   if ([...taken].includes(name)) {
@@ -918,40 +919,6 @@ export function buildBlockJson({ slug, title, description, category, icon, keywo
 
 const phpString = (value) => `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 
-/**
- * Espressione PHP che normalizza il valore di un campo (senza effetti collaterali).
- *
- * `value` è l'accesso al valore (`$titolo`, `$row['testo']`), `check` la sua
- * versione sicura per una chiave che può mancare (`$row['testo'] ?? null`).
- */
-function readExpression(field, value, check = value) {
-  switch (field.type) {
-    case 'text':
-    case 'textarea':
-      return `is_string(${check}) ? trim(${value}) : ''`;
-    case 'wysiwyg':
-      return `is_string(${check}) ? ${value} : ''`;
-    case 'image':
-      // Come la gallery: regge anche il formato Array/oggetto di ACF.
-      return `\\App\\get_attachment_id(${check})`;
-    case 'gallery':
-      // ID > 0 di allegati che sono immagini; get_attachment_id() tollera anche
-      // il formato Array/oggetto, se il return_format viene cambiato in ACF.
-      return `is_array(${check}) ? array_values(array_filter(array_map(\\App\\get_attachment_id(...), ${value}), fn (int $id) => $id && wp_attachment_is_image($id))) : []`;
-    case 'link':
-      return `$to_link(${check})`;
-    case 'true_false':
-      return `! empty(${value})`;
-    case 'select': {
-      const values = field.choices.map(({ value: choice }) => phpString(choice)).join(', ');
-
-      return `in_array(${check}, [${values}], true) ? ${value} : ${phpString(field.choices[0].value)}`;
-    }
-    default:
-      throw new Error(`Tipo "${field.type}" non gestito.`);
-  }
-}
-
 /** Tipo PHPDoc della variabile di un campo nel modulo. */
 function phpDocType(field) {
   switch (field.type) {
@@ -964,7 +931,8 @@ function phpDocType(field) {
     case 'true_false':
       return 'bool';
     case 'select':
-      return field.choices.map(({ value }) => phpString(value)).join('|');
+      // '' se ACF non trova il campo o il default_value non è fra le scelte (BlockFields::read()).
+      return [...field.choices.map(({ value }) => phpString(value)), "''"].join('|');
     case 'repeater':
       return `list<array{${field.subFields.map((sub) => `${sub.name}: ${phpDocType(sub)}`).join(', ')}}>`;
     default:
@@ -996,16 +964,32 @@ const usesType = (fields, type) =>
     (field) => field.type === type || (field.subFields ?? []).some((sub) => sub.type === type),
   );
 
+/** Tipo di un campo nello schema di BlockFields::read(): il tipo ACF o il repeater con i sotto-campi. */
+function schemaEntry(field) {
+  if (field.type !== 'repeater') {
+    return [`    ${phpString(field.name)} => ${phpString(field.type)},`];
+  }
+
+  return [
+    `    ${phpString(field.name)} => ['repeater' => [`,
+    ...field.subFields.map((sub) => `      ${phpString(sub.name)} => ${phpString(sub.type)},`),
+    '    ]],',
+  ];
+}
+
 /**
  * View del blocco (blocks/<slug>/<slug>.blade.php): prepara i dati, nessun markup.
+ *
+ * Dichiara solo lo schema dei campi del blocco: la lettura e la normalizzazione
+ * stanno in \App\Blocks\BlockFields::read(), i dati comuni (con section_style
+ * e i pulsanti) in BlockRenderer::data(). Il template di modulo riceve le
+ * chiavi di data() e i campi come variabili piatte.
  *
  * @param {{ slug: string, title: string, fields: Field[] }} block
  */
 export function buildView({ slug, title: rawTitle, fields }) {
-  const php = [];
   const title = commentText(rawTitle);
-
-  php.push(
+  const php = [
     '  /**',
     `   * Block Name: ${title}`,
     '   *',
@@ -1013,83 +997,15 @@ export function buildView({ slug, title: rawTitle, fields }) {
     '   */',
     '',
     '  $data = \\App\\Blocks\\BlockRenderer::data($block);',
-    "  $settings = $data['settings'];",
-    "  $contents = $data['contents'];",
-    "  $spacings = $data['spacings'];",
-    '',
-    "  $section_style = implode(' ', array_filter([",
-    "    $settings['background_color'] ? 'background-color: '.$settings['background_color'].';' : null,",
-    "    $settings['text_color'] ? 'color: '.$settings['text_color'].';' : null,",
-    '  ]));',
-  );
+  ];
 
-  if (usesType(fields, 'link')) {
+  if (fields.length) {
     php.push(
-      '',
-      "  // Link ACF (url, title, target) → dati per <x-ui.button>; null se l'URL non è valido.",
-      '  $to_link = static function (mixed $link): ?array {',
-      "    $url = is_array($link) && ! empty($link['url']) ? sanitize_url($link['url']) : '';",
-      '',
-      '    if (! $url) {',
-      '      return null;',
-      '    }',
-      '',
-      '    return [',
-      "      'url' => $url,",
-      "      'target' => in_array($link['target'] ?? '', ['_self', '_blank'], true) ? $link['target'] : '_self',",
-      "      'label' => ! empty($link['title']) ? $link['title'] : $link['url'],",
-      '    ];',
-      '  };',
+      '  $fields = \\App\\Blocks\\BlockFields::read([',
+      ...fields.flatMap(schemaEntry),
+      '  ]);',
     );
   }
-
-  for (const field of fields) {
-    const variable = `$${field.name}`;
-
-    php.push('');
-
-    if (field.type === 'repeater') {
-      php.push(
-        `  // ${commentText(field.label)}: righe valide, quelle senza contenuto vengono scartate.`,
-        `  ${variable} = [];`,
-        `  $rows = get_field(${phpString(field.name)});`,
-        '',
-        '  foreach (is_array($rows) ? $rows : [] as $row) {',
-        '    if (! is_array($row)) {',
-        '      continue;',
-        '    }',
-        '',
-        '    $item = [',
-        ...field.subFields.map(
-          (sub) =>
-            `      ${phpString(sub.name)} => ${readExpression(sub, `$row[${phpString(sub.name)}]`, `$row[${phpString(sub.name)}] ?? null`)},`,
-        ),
-        '    ];',
-        '',
-        '    if (array_filter($item, fn ($value) => ! is_bool($value) && $value)) {',
-        `      ${variable}[] = $item;`,
-        '    }',
-        '  }',
-      );
-    } else if (field.type === 'link') {
-      php.push(`  ${variable} = $to_link(get_field(${phpString(field.name)}));`);
-    } else if (field.type === 'true_false') {
-      php.push(`  ${variable} = (bool) get_field(${phpString(field.name)});`);
-    } else {
-      php.push(
-        `  ${variable} = get_field(${phpString(field.name)});`,
-        `  ${variable} = ${readExpression(field, variable)};`,
-      );
-    }
-  }
-
-  const include = [
-    "  'settings' => $settings,",
-    "  'contents' => $contents,",
-    "  'spacings' => $spacings,",
-    "  'section_style' => $section_style,",
-    ...fields.map((field) => `  ${phpString(field.name)} => $${field.name},`),
-  ];
 
   return [
     '{{-- blade-formatter-disable --}}',
@@ -1099,7 +1015,11 @@ export function buildView({ slug, title: rawTitle, fields }) {
     '{{-- blade-formatter-enable --}}',
     '',
     `@include('modules.${slug}', [`,
-    ...include,
+    "  'settings' => $data['settings'],",
+    "  'section_style' => $data['section_style'],",
+    "  'contents' => $data['contents'],",
+    "  'spacings' => $data['spacings'],",
+    ...fields.map((field) => `  ${phpString(field.name)} => $fields[${phpString(field.name)}],`),
     '])',
     '',
   ].join('\n');

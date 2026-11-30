@@ -41,9 +41,35 @@ I blocchi ACF sono consentiti in ogni editor; i blocchi core solo nei post type 
 
 **View del blocco** (`blocks/<slug>/<slug>.blade.php`): un unico blocco `@php`, racchiuso fra `{{-- blade-formatter-disable --}}`/`{{-- blade-formatter-enable --}}`, che
 
-- chiama `\App\Blocks\BlockRenderer::data($block)`, che restituisce i dati comuni raggruppati in `settings` (`id`, `background_color`, `text_color`), `contents` (`title`, `title_formatting`, `title_tag`, `next_heading`, `content`, `buttons`) e `spacings` (`padding`, `margin` come classi Tailwind);
-- legge e valida i campi specifici del blocco (`get_field()`), sanifica URL e colori (vedi [Sicurezza ed escaping](#sicurezza-ed-escaping)) e scarta le voci non valide;
+- chiama `\App\Blocks\BlockRenderer::data($block)`, che restituisce i dati comuni raggruppati in `settings` (`id`, `background_color`, `text_color`), `section_style` (stile inline della `<section>` con i colori validi, `''` senza colori), `contents` (`title`, `title_formatting`, `title_tag`, `next_heading`, `content`, `buttons`: lista di `{url, target, label}` già normalizzati con la regola del link, senza i pulsanti con un URL non valido) e `spacings` (`padding`, `margin` come classi Tailwind);
+- legge i campi del blocco con `\App\Blocks\BlockFields::read([...])`, dichiarandoli con uno schema (nome del campo => tipo ACF, `['repeater' => [...]]` per un repeater): la normalizzazione per tipo sta lì, testata con Pest (vedi [Campi del blocco](#campi-del-blocco));
 - è seguito da `@include('modules.<slug>', [...])`, che passa solo ciò che il modulo stampa.
+
+```blade
+{{-- blade-formatter-disable --}}
+@php
+  $data = \App\Blocks\BlockRenderer::data($block);
+  $fields = \App\Blocks\BlockFields::read([
+    'title' => 'text',
+    'cta' => 'link',
+    'voci' => ['repeater' => [
+      'testo' => 'text',
+      'foto' => 'image',
+    ]],
+  ]);
+@endphp
+{{-- blade-formatter-enable --}}
+
+@include('modules.cards', [
+  'settings' => $data['settings'],
+  'section_style' => $data['section_style'],
+  'contents' => $data['contents'],
+  'spacings' => $data['spacings'],
+  'title' => $fields['title'],
+  'cta' => $fields['cta'],
+  'voci' => $fields['voci'],
+])
+```
 
 **Modulo** (`modules/<slug>.blade.php`): un'intestazione `{{-- --}}` con il `@var` di ogni variabile, poi:
 
@@ -84,6 +110,23 @@ I blocchi ACF sono consentiti in ogni editor; i blocchi core solo nei post type 
 - **non cambiare mai la chiave o il nome di un campo esistente**, nemmeno spostandolo in un altro gruppo: i dati dei blocchi in `post_content` salvano ogni valore per nome con un riferimento `_<name>` → chiave del campo, e `get_field()` e il form del blocco risolvono il campo da quella chiave (`acf_get_field()` lo trova in qualunque gruppo). Una chiave o un nome nuovi rendono orfani i valori salvati. I campi si spostano fra gruppi modificando il JSON (o con _Sposta_ nella schermata del field group), mantenendo chiave e nome, e aggiornando `modified`;
 - i gruppi esistono solo in `acf-json/` (non nel database): _Sincronizzazione disponibile_ in _ACF → Gruppi di campi_ li elenca perché non c'è una copia nel database; sincronizzarli li importa con le stesse chiavi (senza duplicati), ma non è necessario.
 
+### Campi del blocco
+
+`BlockFields::read(array $schema): array` legge ogni campo dello schema con `get_field()` e restituisce un array piatto con lo stesso nome di campo:
+
+| Tipo                | Valore                                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`, `textarea`  | stringa senza spazi ai lati, `''` se assente                                                                                                                        |
+| `wysiwyg`           | l'HTML (già filtrato da WordPress), `''` se assente                                                                                                                 |
+| `image`             | ID di un allegato immagine (`wp_attachment_is_image()`), `0` altrimenti (anche per un PDF); regge il formato _Array_ di ACF (`\App\get_attachment_id()`)            |
+| `gallery`           | lista degli ID dei soli allegati immagine, vuota se non ce ne sono                                                                                                  |
+| `link`              | `{url, target, label}`, `null` se l'URL non è valido: `sanitize_url()` (un `javascript:` diventa `null`), target `_self`/`_blank`, label = titolo o URL             |
+| `true_false`        | `bool`                                                                                                                                                              |
+| `select`            | il valore se è fra le scelte del campo in ACF (`get_field_object()`), altrimenti il suo `default_value` (se è fra le scelte) o `''`; `''` se ACF non trova il campo |
+| `['repeater' => …]` | le righe con almeno un valore non booleano non vuoto (un `true_false` da solo non basta), ogni sotto-campo con il suo tipo (niente `select` né `repeater`)          |
+
+Le scelte dei select non sono ripetute nella view: se cambiano in ACF, la view le segue. Un tipo sconosciuto nello schema (anche fra i sotto-campi di un repeater) è un `InvalidArgumentException` con il nome del campo e il tipo; lo stesso vale per un nome di campo che non è una stringa (es. `['select']` invece di `['stile' => 'select']`).
+
 ## Asset dei blocchi
 
 La maggior parte dei blocchi non ha bisogno di asset propri: bastano le classi Tailwind nel modulo e `resources/js/app.js`. Quando un blocco ha bisogno di JS o CSS propri, mettili nella cartella del blocco:
@@ -123,12 +166,12 @@ npm run make:block -- --title "Card in evidenza" --description "Elenco di card c
 - tipi: `text`, `textarea`, `wysiwyg`, `image` (ID), `gallery` (ID, es. `Galleria:gallery`), `link`, `true_false`, `select`, `repeater`;
 - `select` con le scelte fra tonde separate da `|`: `Stile:select(Chiaro|Scuro)` o `Stile:select(chiaro=Chiaro|scuro=Scuro)`;
 - `repeater` con i sotto-campi fra quadre, con i tipi semplici (`text`, `textarea`, `wysiwyg`, `image`, `gallery`, `link`, `true_false`): `Voci:repeater[Testo:text!,Immagine:image,Foto:gallery]`;
-- un campo `title` (di tipo `text`) è il titolo del blocco: il wizard aggiunge anche `title_formatting` (come in _Solo testo_), il modulo lo stampa con `<x-ui.title :tag="$contents['title_tag']">` e il placeholder dell'editor lo mostra. Sono riservati i nomi del gruppo condiviso (`padding`, `margin`, …), `title_formatting`, `buttons` e le variabili della view (`block`, `data`, `settings`, `contents`, `spacings`, `section_style`, `to_link`, `row`, `rows`, `item`, `image_id`, …).
+- un campo `title` (di tipo `text`) è il titolo del blocco: il wizard aggiunge anche `title_formatting` (come in _Solo testo_), il modulo lo stampa con `<x-ui.title :tag="$contents['title_tag']">` e il placeholder dell'editor lo mostra. Sono riservati i nomi del gruppo condiviso (`padding`, `margin`, …), `title_formatting`, `buttons` e le variabili del modulo (le chiavi passate dalla view `settings`, `contents`, `spacings`, `section_style`; le variabili della view `block`, `data`, `fields`, che `@include` passa anche al modulo; le variabili dei cicli `item` e `image_id`; …).
 
 **Cosa genera**:
 
 - `block.json` come al punto 1 della checklist, con `icon` = SVG Phosphor fill (`getIconSvg()`);
-- la view, che legge e valida ogni campo (`sanitize_url()` e target `_self`/`_blank` per i link, ID intero per le immagini (`\App\get_attachment_id()`, come per le gallery), array di ID interi di allegati immagine per le gallery (vuoto se non ce ne sono), valori ammessi per i select, righe vuote del repeater scartate), e il modulo con `<section>`/`container`, `<x-ui.title>` (`title_tag` per il titolo; per il primo campo testo di ogni voce del repeater `next_heading`, oppure `title_tag` se il blocco non ha un campo `title`, così i livelli dei titoli non saltano), `<x-ui.image>` e `<x-ui.button>`. Una gallery è una griglia `grid-cols-2 md:grid-cols-3` di `<x-ui.image size="medium_large">` con `sizes` coerente con le colonne (`(min-width: 48rem) 33vw, 50vw`; nel repeater, dove la voce è già 1/2 o 1/3 della riga, `(min-width: 64rem) 11vw, (min-width: 48rem) 17vw, 50vw`). `true_false` e `select` non hanno markup: sono elencati in un commento come varianti da usare;
+- la view, che chiama `BlockRenderer::data()` e dichiara lo schema dei campi per `BlockFields::read()` (vedi [Campi del blocco](#campi-del-blocco)), senza altra logica, e il modulo con `<section>`/`container`, `<x-ui.title>` (`title_tag` per il titolo; per il primo campo testo di ogni voce del repeater `next_heading`, oppure `title_tag` se il blocco non ha un campo `title`, così i livelli dei titoli non saltano), `<x-ui.image>` e `<x-ui.button>`. Una gallery è una griglia `grid-cols-2 md:grid-cols-3` di `<x-ui.image size="medium_large">` con `sizes` coerente con le colonne (`(min-width: 48rem) 33vw, 50vw`; nel repeater, dove la voce è già 1/2 o 1/3 della riga, `(min-width: 64rem) 11vw, (min-width: 48rem) 17vw, 50vw`). `true_false` e `select` non hanno markup: sono elencati in un commento come varianti da usare;
 - `acf-json/group_<id>.json` (_Blocco: <titolo>_; `image` e `gallery` con return format `id`, `library` e `preview_size` come in ACF, la gallery senza `min`/`max`; un repeater con textarea, wysiwyg o gallery ha il layout a blocchi; location `acf/<slug>`, ordine 0, chiavi nel formato di `uniqid()` univoche rispetto a quelle esistenti, `modified`), senza i campi del gruppo condiviso;
 - `view.js` (con `data-block="<slug>"` sulla `<section>`) e `style.css` minimi e commentati, se richiesti;
 - titolo ed etichette finiscono anche nei commenti dei file generati (docblock, `{{-- --}}`, `@var`): lì sono ridotti a una riga e senza le sequenze che chiudono un commento o aprono codice (`*/`, `?>`, `--}}`, `{{`, `{!!`, `@`, …), così nessun testo diventa codice eseguibile;
@@ -142,7 +185,7 @@ Slug di esempio: `cards`. Il punto di partenza è `npm run make:block` ([wizard]
 
 1. **Metadati**: crea `resources/views/blocks/cards/block.json` con `"name": "acf/cards"`, `title`/`description`/`keywords` in italiano, una `category` del tema, `icon` = SVG di un'icona Phosphor con peso `fill`, `"textdomain": "sage"`, `"apiVersion": 3`, `supports` con solo `"anchor": true` e `"align": false` (niente `supports.jsx`: i blocchi del tema non usano InnerBlocks e `blockVersion` 3 lo ignora), `acf.blockVersion: 3` e `acf.renderCallback: "App\\Blocks\\BlockRenderer::render"`. Non serve registrarlo in PHP: `app/blocks.php` registra i blocchi del manifest, che `npm run dev`/`npm run build` (o `npm run blocks:manifest`) rigenerano dai `block.json`. Committa anche `resources/views/blocks/blocks-manifest.php`.
 2. **Campi**: in locale, in _ACF → Gruppi di campi_, crea un gruppo con il nome del blocco (es. _Blocco: Card_) con etichette in italiano, posizione _Blocco è uguale a_ il nuovo blocco (`acf/cards`) e ordine 0. Spaziature e colori arrivano dal gruppo condiviso _Impostazioni blocco_: non aggiungerli. Per titolo, testo o pulsanti usa i nomi `title`, `title_formatting`, `content`, `buttons` (letti da `BlockRenderer::data()`). Il salvataggio scrive `acf-json/group_*.json`: committalo. Non cambiare mai chiave o nome dei campi già usati da blocchi salvati (vedi [Blocchi ACF](#blocchi-acf)).
-3. **View del blocco**: crea `resources/views/blocks/cards/cards.blade.php`: `BlockRenderer::data($block)`, lettura e validazione dei campi del blocco, sanificazione di URL (`sanitize_url()`) e colori (`sanitize_hex_color()`), poi `@include('modules.cards', [...])`.
+3. **View del blocco**: crea `resources/views/blocks/cards/cards.blade.php`: `BlockRenderer::data($block)`, `BlockFields::read([...])` con lo schema dei campi del blocco, poi `@include('modules.cards', [...])`.
 4. **Asset (facoltativi)**: solo se il blocco ha bisogno di JS o CSS propri, aggiungi `resources/views/blocks/cards/view.js` e/o `style.css` (vedi [Asset dei blocchi](#asset-dei-blocchi)), poi riavvia `npm run dev`.
 5. **Modulo**: crea `resources/views/modules/cards.blade.php` con l'intestazione `@var`, il markup `<section id … class="w-full overflow-x-clip …">` e `<div class="container mx-auto px-6 3xl:px-0">`, `<x-ui.title :tag>` per il titolo e `next_heading` per i titoli figli. Usa i [componenti](#componenti) per pulsanti, immagini e titoli.
 6. **Stringhe**: ogni stringa visibile in italiano con il text domain `sage` (`{{ __('Leggi di più', 'sage') }}`).
@@ -165,7 +208,7 @@ Slug di esempio: `cards`. Il punto di partenza è `npm run make:block` ([wizard]
 - Classi, una per file:
   - `App\PostTypes\*`: custom post type, con un `register()` statico che chiama `register_post_type()`; elencati in `$postTypes` di `App\Providers\ThemeServiceProvider`, che li aggancia a `init` (tassonomie: `$taxonomies`, stesso contratto, registrate prima);
   - `App\Queries\*`: metodi statici di query che restituiscono array semplici per le view (`Posts::data()`, `Posts::latest()`, `Posts::paginated()`, `Pages::children()`);
-  - `App\Blocks\*`: rendering dei blocchi e dati comuni (`BlockRenderer`), asset per blocco (`BlockAssets`);
+  - `App\Blocks\*`: rendering dei blocchi e dati comuni (`BlockRenderer`), lettura dei campi del blocco (`BlockFields`), asset per blocco (`BlockAssets`);
   - `App\Navigation\*`: helper di navigazione (`Breadcrumbs`);
   - `App\View\Composers\*`: view composer di Acorn. I loro metodi pubblici arrivano alle view come variabili lazy (`InvokableComponentVariable`): stampati con `{{ }}` vengono calcolati solo quando servono, ma in una condizione sono sempre truthy, quindi vanno chiamati (`$customLogo()`) per testarne il valore. `App` (tutte le view) fornisce `$siteName` (testo semplice, da stampare con `{{ }}`), `$customLogo` (markup di `get_custom_logo()` o `''`; l'header ripiega sul nome del sito) e `$isFrontPage` (prima pagina della front page: `aria-current="page"` sul link di fallback alla home, come fa il core sul link del logo); `Post` fornisce titolo e paginazione a `partials.page-header` e `partials.content*`, `Comments` i dati di `partials.comments`;
   - `App\Styleguide`: la route `/styleguide/`, solo in development (vedi [Styleguide](#styleguide)).

@@ -381,17 +381,51 @@ describe('generazione dei file', () => {
 
     const view = byPath['resources/views/blocks/test-wizard/test-wizard.blade.php'];
 
-    assert.match(view, /\\App\\Blocks\\BlockRenderer::data\(\$block\)/);
-    assert.match(view, /\$cta = \$to_link\(get_field\('cta'\)\);/);
-    assert.match(
+    // La view dichiara solo lo schema dei campi: la lettura sta in BlockFields.
+    assert.equal(
       view,
-      /'testo' => is_string\(\$row\['testo'\] \?\? null\) \? trim\(\$row\['testo'\]\) : ''/,
+      [
+        '{{-- blade-formatter-disable --}}',
+        '@php',
+        '  /**',
+        '   * Block Name: Test wizard',
+        '   *',
+        '   * Prepara i dati del blocco Test wizard; il markup sta in modules/test-wizard.',
+        '   */',
+        '',
+        '  $data = \\App\\Blocks\\BlockRenderer::data($block);',
+        '  $fields = \\App\\Blocks\\BlockFields::read([',
+        "    'title' => 'text',",
+        "    'immagine' => 'image',",
+        "    'cta' => 'link',",
+        "    'bordo' => 'true_false',",
+        "    'stile' => 'select',",
+        "    'voci' => ['repeater' => [",
+        "      'testo' => 'text',",
+        "      'descrizione' => 'textarea',",
+        "      'link' => 'link',",
+        '    ]],',
+        '  ]);',
+        '@endphp',
+        '{{-- blade-formatter-enable --}}',
+        '',
+        "@include('modules.test-wizard', [",
+        "  'settings' => $data['settings'],",
+        "  'section_style' => $data['section_style'],",
+        "  'contents' => $data['contents'],",
+        "  'spacings' => $data['spacings'],",
+        "  'title' => $fields['title'],",
+        "  'immagine' => $fields['immagine'],",
+        "  'cta' => $fields['cta'],",
+        "  'bordo' => $fields['bordo'],",
+        "  'stile' => $fields['stile'],",
+        "  'voci' => $fields['voci'],",
+        '])',
+        '',
+      ].join('\n'),
     );
-    assert.match(
-      view,
-      /\$stile = in_array\(\$stile, \['chiaro', 'scuro'\], true\) \? \$stile : 'chiaro';/,
-    );
-    assert.match(view, /@include\('modules\.test-wizard', \[/);
+    // Nessuna logica dei campi nella view: niente closure, cicli o get_field().
+    assert.doesNotMatch(view, /\$to_link|\$section_style =|foreach|get_field\(/);
 
     const module = byPath['resources/views/modules/test-wizard.blade.php'];
 
@@ -435,7 +469,8 @@ describe('generazione dei file', () => {
 
     assert.equal(files.length, 4);
     assert.doesNotMatch(files[2].content, /data-block/);
-    assert.doesNotMatch(files[1].content, /\$to_link/);
+    assert.doesNotMatch(files[1].content, /BlockFields/);
+    assert.match(files[1].content, /'section_style' => \$data\['section_style'\],/);
   });
 
   test('stringhe da tradurre del blocco', () => {
@@ -664,6 +699,16 @@ describe('titoli, slug, icone e scrittura', () => {
     assert.ok(!withoutTitle.includes(`:tag="$contents['next_heading']"`));
   });
 
+  test("modulo: il tipo di un select comprende '' (campo non trovato in ACF)", () => {
+    const module = buildModule({
+      slug: 'prova',
+      title: 'Prova',
+      fields: parseFieldsSpec('Stile:select(Chiaro|Scuro)'),
+    });
+
+    assert.match(module, /@var 'chiaro'\|'scuro'\|'' \$stile /);
+  });
+
   test('slug non ricavabile dal titolo: suggerisce --slug', () => {
     assert.throws(
       () => answersFromFlags({ title: '€€', description: 'd', category: 'commons' }, { dir }),
@@ -749,6 +794,15 @@ describe('campo gallery', () => {
     assert.match(HELP, /Tipi: .*gallery/);
   });
 
+  test('le variabili interne della vecchia view non sono più riservate; quelle del modulo sì', () => {
+    for (const name of ['to_link', 'rows', 'row']) {
+      assert.deepEqual(validateFields(parseFieldsSpec(`X=${name}:text`)), [], name);
+    }
+
+    // item è la variabile del ciclo del repeater nel modulo.
+    assert.match(validateFields(parseFieldsSpec('X=item:text')).join('\n'), /"item" riservato/);
+  });
+
   test('image_id è riservato: è la variabile del ciclo della gallery nel modulo', () => {
     assert.match(validateFields(parseFieldsSpec('Img=image_id:image')).join('\n'), /riservato/);
   });
@@ -783,33 +837,17 @@ describe('campo gallery', () => {
     assert.equal(repeater.layout, 'block');
   });
 
-  test('view: array di ID interi di immagini, array vuoto altrimenti', () => {
+  test('view: gallery e image nello schema, anche nel repeater', () => {
     const view = buildView(block());
 
+    assert.ok(view.includes("    'galleria' => 'gallery',"), view);
     assert.ok(
       view.includes(
-        '$galleria = is_array($galleria) ? array_values(array_filter(array_map(\\App\\get_attachment_id(...), $galleria), fn (int $id) => $id && wp_attachment_is_image($id))) : [];',
+        "    'voci' => ['repeater' => [\n      'testo' => 'text',\n      'foto' => 'gallery',\n    ]],",
       ),
       view,
     );
-    assert.ok(
-      view.includes(
-        "'foto' => is_array($row['foto'] ?? null) ? array_values(array_filter(array_map(\\App\\get_attachment_id(...), $row['foto']), fn (int $id) => $id && wp_attachment_is_image($id))) : [],",
-      ),
-      view,
-    );
-  });
-
-  test('view: il campo image passa da get_attachment_id() come la gallery', () => {
-    const view = buildView({
-      slug: 'prova',
-      title: 'Prova',
-      fields: parseFieldsSpec('Foto:image,Voci:repeater[Testo:text!,Scatto:image]'),
-    });
-
-    assert.ok(view.includes('$foto = \\App\\get_attachment_id($foto);'), view);
-    assert.ok(view.includes("'scatto' => \\App\\get_attachment_id($row['scatto'] ?? null),"), view);
-    assert.ok(!view.includes('is_numeric'), view);
+    assert.ok(view.includes("  'galleria' => $fields['galleria'],"), view);
   });
 
   test('modulo: griglia di <x-ui.image> con sizes coerente con le colonne', () => {

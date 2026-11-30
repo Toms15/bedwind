@@ -62,6 +62,7 @@
 | M49 | ✅ | Campo gallery nel wizard e `<x-ui.image>` tollerante (ID, array ACF, WP_Post) | Blocchi | 🟠 | S | M47 |
 | M50 | ✅ | Styleguide: utility in un layer dedicato (varianti responsive sovrascritte da app.css) | Frontend | 🔴 | S | — |
 | M51 | ✅ | Aggiornare symfony/routing e http-kernel del tema (advisory 2026-11-25, CI rossa) | Sicurezza | 🔴 | S | — |
+| M52 | ✅ | `BlockFields::read()`: lettura dei campi del blocco in un modulo PHP, il wizard emette solo lo schema | Blocchi | 🟠 | M | M47, M49 |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 
@@ -535,6 +536,28 @@
 - **Problema:** in locale, qualunque URL inesistente con tre o più segmenti (es. `/a/b/c/`) risponde 200 con la home invece di 404. Valet/Herd imposta `$_SERVER['PHP_SELF']` uguale all'URI richiesto (`BasicValetDriver.php:20`), e WordPress per questo annulla il 404 (`class-wp.php:287-290`). Non dipende dal tema e probabilmente non si presenta in produzione con nginx o Apache standard.
 - **Diagnosi (2026-11-24):** Herd usa il driver Bedrock (`Valet\Drivers\Specific\BedrockValetDriver`, che eredita `beforeLoading()` da `BasicValetDriver`). In `WP::parse_request()` l'errore 404 viene tolto se `$requested_file === $self`, cioè se il percorso richiesto coincide con `PHP_SELF`. Il problema emerge solo quando nessuna regola di rewrite corrisponde: con `/%postname%/` e le regole di pagina verbose, gli URL a un segmento o a due segmenti passano per le regole di post o allegato e finiscono comunque in 404. Gli URL con tre o più segmenti (`/a/b/c/`, `/ciao-mondo/a/b/`) restano invece senza query e mostrano la home. In produzione `PHP_SELF` vale `/index.php` (`try_files … /index.php?$args` o il `.htaccess` di WP), quindi il 404 resta.
 - **Soluzione adottata:** `LocalValetDriver.php` nella root. Estende `BedrockValetDriver` e, dopo `frontControllerPath()`, se `SCRIPT_NAME` è `/index.php` imposta `PHP_SELF = /index.php`. I file statici, `wp-admin`, `wp-login.php`, `wp-cron.php`, `xmlrpc.php` e la REST API non cambiano comportamento. Il file sta fuori da `web/`, quindi non è servito, è ignorato fuori da Herd/Valet e passa Pint della root. Herd lo rileva a ogni richiesta senza riavvio. Per rimuoverlo basta cancellare il file. Documentazione nel README, sezione "Driver del sito (`LocalValetDriver.php`)".
+
+### M52 – Lettura dei campi del blocco in `App\Blocks\BlockFields` 🟠 M
+*Fonte: architecture review del 2026-11-30, candidato 1 (grilling con l'utente)*
+- **Problema**
+  - La normalizzazione dei campi del blocco non sta in un modulo PHP: il wizard (`resources/scripts/make-block.js`, `readExpression`/`buildView`) la emette come testo in ogni view del blocco, compresa la closure `$to_link` e `$section_style`.
+  - La regola del link esiste in tre versioni: generatore, `blocks/only-text/only-text.blade.php` (ciclo dei pulsanti) e `x-ui.button`.
+  - Divergenza: la gallery accetta solo allegati immagine (`wp_attachment_is_image`), il campo image no.
+  - Le scelte dei select sono duplicate tra view e acf-json: se cambiano in ACF, la view ricade in silenzio sul primo valore.
+  - I test JS confrontano il PHP generato come stringa; il comportamento non è mai eseguito.
+  - `RESERVED_NAMES` deve conoscere le variabili interne della view generata.
+- **Decisioni (grilling)**
+  - `App\Blocks\BlockFields::read(array $schema): array`, unico metodo pubblico; chiama `get_field()` al suo interno.
+  - Schema dichiarativo: `['titolo' => 'text', 'cta' => 'link', 'stile' => 'select', 'voci' => ['repeater' => ['testo' => 'text', 'foto' => 'image']]]`. Tipi: text, textarea, wysiwyg, image, gallery, link, true_false, select, repeater. Le regole per tipo sono metodi privati.
+  - Output piatto per nome di campo, con gli stessi tipi di oggi (`phpDocType`): text/textarea trim o `''`; wysiwyg stringa o `''`; image `int` (0 se non è un'immagine); gallery `list<int>` di sole immagini; link `{url, target, label}|null` (regola di `$to_link`); true_false `bool`; repeater righe non vuote con la regola attuale (resta se almeno un valore non booleano è truthy).
+  - select: scelte e default letti da ACF con `get_field_object()`; valore non ammesso → `default_value`; campo non trovato → `''`.
+  - Tipo sconosciuto nello schema → `InvalidArgumentException` con nome del campo e tipo.
+  - `BlockRenderer::data()` restituisce anche `section_style` (stringa di stile inline) e `contents.buttons` già normalizzati come `list<{url, target, label}>` con la regola del link.
+  - Il wizard emette nella view solo `data()` + lo schema; il template di modulo riceve i campi come variabili piatte, come oggi. `RESERVED_NAMES` perde `to_link`, `rows`, `row` e guadagna `fields`; `item` e `image_id` restano, perché sono le variabili dei cicli nel template di modulo generato (correzione emersa in review).
+  - `only-text` perde il ciclo dei pulsanti e `$section_style`. `x-ui.button` resta invariato.
+  - Test: Pest tabellari su `read()` per tipo (URL `javascript:`, ID di un PDF nel campo image, select fuori whitelist, riga di repeater vuota, tipo sconosciuto); i test JS del wizard verificano lo schema emesso.
+  - Nessuna migrazione per i blocchi già generati nei clone: solo una nota nel README.
+- **Glossario:** termini in `GLOSSARY.md` (Blocco, View del blocco, Template di modulo, Impostazioni blocco, Campo del blocco).
 
 ## Già a posto (verificato)
 - I salt vengono da env.

@@ -72,13 +72,20 @@ class BlockRenderer
     /**
      * Recupera e prepara i dati comuni di un blocco.
      *
-     * Raggruppa i dati del blocco in settings, contents e spacings.
+     * Raggruppa i dati del blocco in settings, section_style, contents e spacings.
      * I valori di padding e margin sono convertiti nelle corrispondenti
      * classi Tailwind da self::padding() e self::margin().
      *
      * settings.id è l'anchor del blocco se impostata, altrimenti l'id del blocco
      * ACF (es. "block_abc123"), così ogni section di blocco ha sempre un id.
      * I colori sono validati con sanitize_hex_color(): i valori non validi diventano ''.
+     * section_style è lo stile inline della <section> del template di modulo con
+     * i colori validi (es. "background-color: #112233; color: #fff;"), '' senza colori.
+     *
+     * contents.buttons sono i pulsanti delle Impostazioni blocco (repeater "buttons",
+     * sotto-campo link "button") già normalizzati con la regola del link di
+     * BlockFields: url sanificato, target _self/_blank, label; i pulsanti senza
+     * un URL valido sono scartati.
      *
      * Convenzione dei titoli per ogni blocco:
      * - contents.title_tag è il tag del titolo del blocco (title_formatting ACF,
@@ -93,13 +100,14 @@ class BlockRenderer
      *         background_color: string,
      *         text_color: string
      *     },
+     *     section_style: string,
      *     contents: array{
      *         title: mixed,
      *         title_formatting: mixed,
      *         title_tag: 'h1'|'h2'|'h3'|'h4'|'h5'|'h6'|'p',
      *         next_heading: 'h2'|'h3'|'h4'|'h5'|'h6'|'p',
      *         content: mixed,
-     *         buttons: list<array{button: array{url?: string, title?: string, target?: string}|mixed}>
+     *         buttons: list<array{url: string, target: '_self'|'_blank', label: string}>
      *     },
      *     spacings: array{
      *         padding: mixed,
@@ -123,9 +131,15 @@ class BlockRenderer
             ? 'custom-'.$margin.'-'.$margin_dimension
             : 'no-margin';
 
-        // Repeater: false/null quando non ci sono righe.
-        $buttons = get_field('buttons');
-        $buttons = is_array($buttons) ? array_values($buttons) : [];
+        // Pulsanti: le righe del repeater con un link valido, con la regola del
+        // link dei campi del blocco (BlockFields); [] quando non ci sono righe.
+        $buttons = array_map(
+            fn (array $row) => $row['button'],
+            BlockFields::read(['buttons' => ['repeater' => ['button' => 'link']]])['buttons'],
+        );
+
+        $background_color = sanitize_hex_color((string) get_field('background_color')) ?: '';
+        $text_color = sanitize_hex_color((string) get_field('text_color')) ?: '';
 
         $title_formatting = get_field('title_formatting');
         $title_tag = in_array($title_formatting, ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p'], true)
@@ -135,9 +149,14 @@ class BlockRenderer
         return [
             'settings' => [
                 'id' => ! empty($block['anchor']) ? $block['anchor'] : ($block['id'] ?? ''),
-                'background_color' => sanitize_hex_color((string) get_field('background_color')) ?: '',
-                'text_color' => sanitize_hex_color((string) get_field('text_color')) ?: '',
+                'background_color' => $background_color,
+                'text_color' => $text_color,
             ],
+
+            'section_style' => implode(' ', array_filter([
+                $background_color ? "background-color: {$background_color};" : '',
+                $text_color ? "color: {$text_color};" : '',
+            ])),
 
             'contents' => [
                 'title' => get_field('title'),

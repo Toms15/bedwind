@@ -1,0 +1,25 @@
+# Bedwind
+
+Boilerplate Bedrock + Sage per siti WordPress costruiti a blocchi ACF: ogni progetto nasce da un clone e aggiunge i propri blocchi.
+
+## Blocchi
+
+**Blocco**:
+Un blocco ACF dell'editor, identificato da `acf/<slug>`, con i suoi campi e il suo markup.
+_Avoid_: componente, widget, modulo
+
+**View del blocco**:
+Il template che prepara i dati di un blocco e li passa al template di modulo, senza markup.
+_Avoid_: template del blocco, controller
+
+**Template di modulo**:
+Il template di markup di un blocco, che riceve dati già pronti dalla view del blocco.
+_Avoid_: modulo (da solo), partial
+
+**Impostazioni blocco**:
+Il gruppo di campi condiviso da tutti i blocchi: id, colori, spaziature, titolo e pulsanti.
+_Avoid_: campi comuni, settings
+
+**Campo del blocco**:
+Un campo ACF specifico di un blocco, normalizzato prima di arrivare al template di modulo.
+_Avoid_: custom field, proprietà

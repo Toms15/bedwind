@@ -17,9 +17,13 @@ Il template di markup di un blocco, che riceve dati già pronti dalla view del b
 _Avoid_: modulo (da solo), partial
 
 **Impostazioni blocco**:
-Il gruppo di campi condiviso da tutti i blocchi: id, colori, spaziature, titolo e pulsanti.
+Il gruppo di campi condiviso da tutti i blocchi: spaziature e colori della sezione di blocco.
 _Avoid_: campi comuni, settings
 
 **Campo del blocco**:
 Un campo ACF specifico di un blocco, normalizzato prima di arrivare al template di modulo.
 _Avoid_: custom field, proprietà
+
+**Sezione di blocco**:
+L'elemento più esterno del template di modulo: porta l'id del blocco, le spaziature e i colori delle Impostazioni blocco e contiene il container.
+_Avoid_: wrapper, guscio, section

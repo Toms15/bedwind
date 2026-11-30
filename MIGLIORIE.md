@@ -64,6 +64,8 @@
 | M51 | ✅ | Aggiornare symfony/routing e http-kernel del tema (advisory 2026-11-25, CI rossa) | Sicurezza | 🔴 | S | — |
 | M52 | ✅ | `BlockFields::read()`: lettura dei campi del blocco in un modulo PHP, il wizard emette solo lo schema | Blocchi | 🟠 | M | M47, M49 |
 | M53 | ✅ | Upload SVG: test di caratterizzazione e predicati unici per nome e contenuto | Sicurezza | 🟠 | M | M06 |
+| M54 | ✅ | Sezione di blocco: `BlockSection` e `<x-block.section>`, test di coerenza ACF ↔ classi | Blocchi | 🟠 | M | M52 |
+| M55 | ⬜ | `contents` di `data()` legge i campi di only-text per tutti i blocchi | Blocchi | 🟢 | M | M54 |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 
@@ -580,6 +582,26 @@
   - BOM UTF-16 LE/BE: la testa viene convertita in UTF-8 prima della scansione, quindi i `.txt` UTF-16 legittimi restano accettati. UTF-32 non è gestito.
   - Gzip multi-member: i dati dopo il primo membro contano come testa troncata.
   - Riconosciuti anche la radice con prefisso di namespace (`<svg:svg>`), le PI nel subset interno del DOCTYPE e i literal dell'external ID con `>` o `[`.
+
+### M54 – Sezione di blocco con un unico proprietario 🟠 M
+*Fonte: architecture review del 2026-11-30, candidato 2 (grilling con l'utente)*
+- **Problema**
+  - Il markup della sezione di blocco (`<section id … @class([...]) style …>` più `div.container`) è duplicato tra il template di modulo di `only-text` e quello generato dal wizard (`make-block.js`, `buildModule`).
+  - `BlockRenderer::data()` compone una stringa intermedia (`custom-py-xl`) e la cerca in due `match`: un valore aggiunto in ACF diventa `''` senza errori, e nessun test confronta le scelte ACF con le tabelle.
+  - `data()` restituisce pezzi grezzi (`settings`, `spacings`, `section_style`) che ogni template di modulo ricompone.
+- **Decisioni (grilling)**
+  - Glossario: nuovo termine **Sezione di blocco**; corretta la definizione di **Impostazioni blocco** (solo spaziature e colori).
+  - `App\Blocks\BlockSection` con un solo metodo pubblico: legge le Impostazioni blocco e restituisce `['id' => …, 'class' => …, 'style' => …]` pronti. Le tabelle delle classi e la lettura dei colori passano qui da `BlockRenderer`.
+  - Tabelle indicizzate per direzione e taglia (`py` → `xl` → `py-9 lg:py-16 xl:py-20`): niente più stringa `custom-*`.
+  - `data()` restituisce `section` e `contents`; `settings`, `spacings` e `section_style` vengono tolte (un template di modulo generato prima dà un errore evidente; nota nel README).
+  - Componente `<x-block.section :section="$section">` in `components/block/section.blade.php`: applica id, classi e stile, unisce gli attributi extra (una `class` si somma, `data-*` passa), ignora `id` e `style` passati da fuori; avvolge il contenuto in `div.container.mx-auto.px-6.3xl:px-0`, disattivabile con `:container="false"`.
+  - Test Pest di coerenza: legge `acf-json/group_69c1778d2ba98.json`; ogni direzione (diversa da `no`) per ogni taglia produce classi non vuote, e ogni voce delle tabelle corrisponde a una scelta ACF.
+  - Wizard: il template di modulo generato usa `<x-block.section :section="$section">` (con `data-block="<slug>"` solo con `view.js`); la view passa `section` e `contents`; `RESERVED_NAMES` guadagna `section` e perde `settings`, `spacings`, `section_style`. Anche `only-text` passa al componente.
+
+### M55 – `contents` di `data()` legge i campi di only-text per tutti i blocchi 🟢 M
+*Fonte: grilling di M54 (2026-11-30)*
+- **Problema:** `BlockRenderer::data()` legge `title`, `title_formatting`, `content` e `buttons` per qualunque blocco, ma quei campi stanno nel gruppo "Blocco: Solo testo" (`acf/only-text`). È un residuo di prima di M30: per i blocchi generati `contents` è quasi tutto `null`, e `RESERVED_NAMES` deve riservare quei nomi.
+- **Da decidere:** spostare quei campi nella view di `only-text` con `BlockFields::read()` e dove tenere la convenzione `title_tag`/`next_heading`.
 
 ## Già a posto (verificato)
 - I salt vengono da env.

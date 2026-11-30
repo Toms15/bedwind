@@ -41,7 +41,7 @@ I blocchi ACF sono consentiti in ogni editor; i blocchi core solo nei post type 
 
 **View del blocco** (`blocks/<slug>/<slug>.blade.php`): un unico blocco `@php`, racchiuso fra `{{-- blade-formatter-disable --}}`/`{{-- blade-formatter-enable --}}`, che
 
-- chiama `\App\Blocks\BlockRenderer::data($block)`, che restituisce i dati comuni raggruppati in `settings` (`id`, `background_color`, `text_color`), `section_style` (stile inline della `<section>` con i colori validi, `''` senza colori), `contents` (`title`, `title_formatting`, `title_tag`, `next_heading`, `content`, `buttons`: lista di `{url, target, label}` già normalizzati con la regola del link, senza i pulsanti con un URL non valido) e `spacings` (`padding`, `margin` come classi Tailwind);
+- chiama `\App\Blocks\BlockRenderer::data($block)`, che restituisce i dati comuni raggruppati in `section` (gli attributi della sezione di blocco, `id`, `class` e `style`, preparati da `\App\Blocks\BlockSection` con le Impostazioni blocco) e `contents` (`title`, `title_formatting`, `title_tag`, `next_heading`, `content`, `buttons`: lista di `{url, target, label}` già normalizzati con la regola del link, senza i pulsanti con un URL non valido);
 - legge i campi del blocco con `\App\Blocks\BlockFields::read([...])`, dichiarandoli con uno schema (nome del campo => tipo ACF, `['repeater' => [...]]` per un repeater): la normalizzazione per tipo sta lì, testata con Pest (vedi [Campi del blocco](#campi-del-blocco));
 - è seguito da `@include('modules.<slug>', [...])`, che passa solo ciò che il modulo stampa.
 
@@ -61,10 +61,8 @@ I blocchi ACF sono consentiti in ogni editor; i blocchi core solo nei post type 
 {{-- blade-formatter-enable --}}
 
 @include('modules.cards', [
-  'settings' => $data['settings'],
-  'section_style' => $data['section_style'],
+  'section' => $data['section'],
   'contents' => $data['contents'],
-  'spacings' => $data['spacings'],
   'title' => $fields['title'],
   'cta' => $fields['cta'],
   'voci' => $fields['voci'],
@@ -74,28 +72,18 @@ I blocchi ACF sono consentiti in ogni editor; i blocchi core solo nei post type 
 **Modulo** (`modules/<slug>.blade.php`): un'intestazione `{{-- --}}` con il `@var` di ogni variabile, poi:
 
 ```blade
-<section
-  id="{{ $settings['id'] }}"
-  {{-- blade-formatter-disable --}}
-  @class(array_filter([
-    'w-full overflow-x-clip',
-    $spacings['padding'],
-    $spacings['margin'],
-  ]))
-  {{-- blade-formatter-enable --}}
-  @if ($section_style) style="{{ $section_style }}" @endif>
-  <div class="container mx-auto px-6 3xl:px-0">
-    @if ($contents['title'])
-      <x-ui.title :tag="$contents['title_tag']" class="mb-6">{{ $contents['title'] }}</x-ui.title>
-    @endif
-    ...
-  </div>
-</section>
+<x-block.section :section="$section">
+  @if ($contents['title'])
+    <x-ui.title :tag="$contents['title_tag']" class="mb-6">{{ $contents['title'] }}</x-ui.title>
+  @endif
+  ...
+</x-block.section>
 ```
 
-- `id`: `settings.id` è l'**anchor** del blocco se impostato, altrimenti l'id del blocco ACF (`block_…`), quindi ogni sezione ha un id;
-- la `<section>` esterna ha sempre `w-full overflow-x-clip` più le classi di padding/margin del blocco; il contenuto sta in `<div class="container mx-auto px-6 3xl:px-0">`;
-- le classi si compongono con `@class(array_filter([...]))` (i preset vuoti vengono scartati); un `@class` su più righe va racchiuso fra i marcatori di blade-formatter, dentro il tag, con l'array a 2 spazi;
+- la sezione di blocco è il componente `<x-block.section :section="$section">`, unico proprietario del suo markup: una `<section>` con l'id (l'**anchor** del blocco se impostata, altrimenti l'id del blocco ACF `block_…`, quindi ogni sezione ha un id), `w-full overflow-x-clip` più le classi di padding/margin e lo stile inline dei colori validi; il contenuto sta in `<div class="container mx-auto px-6 3xl:px-0">` (`:container="false"` per toglierlo, es. un layout a tutta larghezza). Non scrivere la `<section>` a mano nel modulo;
+- attributi extra del componente: una `class` si somma alle classi della sezione, `data-*` e gli altri passano (es. `data-block="<slug>"` per `view.js`); `id` e `style` passati dall'esterno sono ignorati, perché arrivano dalle Impostazioni blocco;
+- le classi di padding e margin stanno nelle tabelle `BlockSection::PADDING` e `BlockSection::MARGIN`, indicizzate per direzione e taglia: una scelta aggiunta ai campi `padding`/`margin`/`*_dimension` del gruppo _Impostazioni blocco_ va aggiunta anche lì, altrimenti il test di coerenza (`tests/Unit/BlockSectionTest.php`, legge `acf-json/group_69c1778d2ba98.json`) fallisce;
+- le classi variabili di un elemento del modulo si compongono con `@class(array_filter([...]))` (i valori vuoti vengono scartati); un `@class` su più righe va racchiuso fra i marcatori di blade-formatter, dentro il tag, con l'array a 2 spazi;
 - titoli: il titolo del blocco usa `<x-ui.title :tag="$contents['title_tag']">` (`title_formatting` di ACF, h1–h6/p, default `h2`); i titoli figli (sottotitoli, titoli delle card) usano `$contents['next_heading']`, calcolato da `\App\get_next_heading_level($title_tag)` (un livello sotto, `p` dopo `h6`). Per i livelli annidati passa `next_heading` più in basso con `\App\get_next_heading_level($contents['next_heading'])`.
 
 **Field group**: stanno in `acf-json/` (local JSON di ACF, salvati lì da `acf/settings/save_json` in `app/setup.php`). Etichette, istruzioni e scelte sono in **italiano** (tradotte a runtime, vedi [Internazionalizzazione](#internazionalizzazione)). Ci sono due tipi di gruppi:
@@ -166,14 +154,14 @@ npm run make:block -- --title "Card in evidenza" --description "Elenco di card c
 - tipi: `text`, `textarea`, `wysiwyg`, `image` (ID), `gallery` (ID, es. `Galleria:gallery`), `link`, `true_false`, `select`, `repeater`;
 - `select` con le scelte fra tonde separate da `|`: `Stile:select(Chiaro|Scuro)` o `Stile:select(chiaro=Chiaro|scuro=Scuro)`;
 - `repeater` con i sotto-campi fra quadre, con i tipi semplici (`text`, `textarea`, `wysiwyg`, `image`, `gallery`, `link`, `true_false`): `Voci:repeater[Testo:text!,Immagine:image,Foto:gallery]`;
-- un campo `title` (di tipo `text`) è il titolo del blocco: il wizard aggiunge anche `title_formatting` (come in _Solo testo_), il modulo lo stampa con `<x-ui.title :tag="$contents['title_tag']">` e il placeholder dell'editor lo mostra. Sono riservati i nomi del gruppo condiviso (`padding`, `margin`, …), `title_formatting`, `buttons` e le variabili del modulo (le chiavi passate dalla view `settings`, `contents`, `spacings`, `section_style`; le variabili della view `block`, `data`, `fields`, che `@include` passa anche al modulo; le variabili dei cicli `item` e `image_id`; …).
+- un campo `title` (di tipo `text`) è il titolo del blocco: il wizard aggiunge anche `title_formatting` (come in _Solo testo_), il modulo lo stampa con `<x-ui.title :tag="$contents['title_tag']">` e il placeholder dell'editor lo mostra. Sono riservati i nomi del gruppo condiviso (`padding`, `margin`, …), `title_formatting`, `buttons` e le variabili del modulo (le chiavi passate dalla view `section` e `contents`; le variabili della view `block`, `data`, `fields`, che `@include` passa anche al modulo; le variabili dei cicli `item` e `image_id`; …).
 
 **Cosa genera**:
 
 - `block.json` come al punto 1 della checklist, con `icon` = SVG Phosphor fill (`getIconSvg()`);
-- la view, che chiama `BlockRenderer::data()` e dichiara lo schema dei campi per `BlockFields::read()` (vedi [Campi del blocco](#campi-del-blocco)), senza altra logica, e il modulo con `<section>`/`container`, `<x-ui.title>` (`title_tag` per il titolo; per il primo campo testo di ogni voce del repeater `next_heading`, oppure `title_tag` se il blocco non ha un campo `title`, così i livelli dei titoli non saltano), `<x-ui.image>` e `<x-ui.button>`. Una gallery è una griglia `grid-cols-2 md:grid-cols-3` di `<x-ui.image size="medium_large">` con `sizes` coerente con le colonne (`(min-width: 48rem) 33vw, 50vw`; nel repeater, dove la voce è già 1/2 o 1/3 della riga, `(min-width: 64rem) 11vw, (min-width: 48rem) 17vw, 50vw`). `true_false` e `select` non hanno markup: sono elencati in un commento come varianti da usare;
+- la view, che chiama `BlockRenderer::data()` e dichiara lo schema dei campi per `BlockFields::read()` (vedi [Campi del blocco](#campi-del-blocco)), senza altra logica, e il modulo con `<x-block.section :section="$section">`, `<x-ui.title>` (`title_tag` per il titolo; per il primo campo testo di ogni voce del repeater `next_heading`, oppure `title_tag` se il blocco non ha un campo `title`, così i livelli dei titoli non saltano), `<x-ui.image>` e `<x-ui.button>`. Una gallery è una griglia `grid-cols-2 md:grid-cols-3` di `<x-ui.image size="medium_large">` con `sizes` coerente con le colonne (`(min-width: 48rem) 33vw, 50vw`; nel repeater, dove la voce è già 1/2 o 1/3 della riga, `(min-width: 64rem) 11vw, (min-width: 48rem) 17vw, 50vw`). `true_false` e `select` non hanno markup: sono elencati in un commento come varianti da usare;
 - `acf-json/group_<id>.json` (_Blocco: <titolo>_; `image` e `gallery` con return format `id`, `library` e `preview_size` come in ACF, la gallery senza `min`/`max`; un repeater con textarea, wysiwyg o gallery ha il layout a blocchi; location `acf/<slug>`, ordine 0, chiavi nel formato di `uniqid()` univoche rispetto a quelle esistenti, `modified`), senza i campi del gruppo condiviso;
-- `view.js` (con `data-block="<slug>"` sulla `<section>`) e `style.css` minimi e commentati, se richiesti;
+- `view.js` (con `data-block="<slug>"` su `<x-block.section>`, quindi sulla `<section>`) e `style.css` minimi e commentati, se richiesti;
 - titolo ed etichette finiscono anche nei commenti dei file generati (docblock, `{{-- --}}`, `@var`): lì sono ridotti a una riga e senza le sequenze che chiudono un commento o aprono codice (`*/`, `?>`, `--}}`, `{{`, `{!!`, `@`, …), così nessun testo diventa codice eseguibile;
 - tutti i file formattati con Prettier e blade-formatter (un errore di formattazione interrompe il wizard senza scrivere nulla); i file sono scritti senza sovrascrivere e, se una scrittura fallisce, quelli già creati vengono rimossi; poi `npm run translate` e `translate:compile`, il manifest dei blocchi e quello delle icone. Il blocco è subito nell'inserter: i blocchi `acf/*` sono sempre ammessi (`allowed_block_types`).
 
@@ -187,7 +175,7 @@ Slug di esempio: `cards`. Il punto di partenza è `npm run make:block` ([wizard]
 2. **Campi**: in locale, in _ACF → Gruppi di campi_, crea un gruppo con il nome del blocco (es. _Blocco: Card_) con etichette in italiano, posizione _Blocco è uguale a_ il nuovo blocco (`acf/cards`) e ordine 0. Spaziature e colori arrivano dal gruppo condiviso _Impostazioni blocco_: non aggiungerli. Per titolo, testo o pulsanti usa i nomi `title`, `title_formatting`, `content`, `buttons` (letti da `BlockRenderer::data()`). Il salvataggio scrive `acf-json/group_*.json`: committalo. Non cambiare mai chiave o nome dei campi già usati da blocchi salvati (vedi [Blocchi ACF](#blocchi-acf)).
 3. **View del blocco**: crea `resources/views/blocks/cards/cards.blade.php`: `BlockRenderer::data($block)`, `BlockFields::read([...])` con lo schema dei campi del blocco, poi `@include('modules.cards', [...])`.
 4. **Asset (facoltativi)**: solo se il blocco ha bisogno di JS o CSS propri, aggiungi `resources/views/blocks/cards/view.js` e/o `style.css` (vedi [Asset dei blocchi](#asset-dei-blocchi)), poi riavvia `npm run dev`.
-5. **Modulo**: crea `resources/views/modules/cards.blade.php` con l'intestazione `@var`, il markup `<section id … class="w-full overflow-x-clip …">` e `<div class="container mx-auto px-6 3xl:px-0">`, `<x-ui.title :tag>` per il titolo e `next_heading` per i titoli figli. Usa i [componenti](#componenti) per pulsanti, immagini e titoli.
+5. **Modulo**: crea `resources/views/modules/cards.blade.php` con l'intestazione `@var`, il markup dentro `<x-block.section :section="$section">` (la sezione di blocco con il container), `<x-ui.title :tag>` per il titolo e `next_heading` per i titoli figli. Usa i [componenti](#componenti) per pulsanti, immagini e titoli.
 6. **Stringhe**: ogni stringa visibile in italiano con il text domain `sage` (`{{ __('Leggi di più', 'sage') }}`).
 7. **Logica e test**: sposta la preparazione dei dati non banale (query, mappature) in una classe in `app/` (es. `App\Queries\…` o un metodo statico in `App\Blocks\`), con un test Pest in `tests/Unit/` che simula `get_field()` con Brain Monkey (vedi `tests/Unit/BlockRendererTest.php`). Esegui `composer test` e `composer analyse`.
 8. **Traduzioni**: `npm run translate` (block.json, Blade e il nuovo gruppo ACF finiscono in `sage.pot` e nei `.po`), traduci le nuove voci in `resources/lang/en_US.po`, poi `npm run translate:compile`.
@@ -234,6 +222,7 @@ Componenti Blade anonimi in `resources/views/components/`, raggruppati per carte
 | `ui/`      | Elementi generici, che non sanno nulla del contenuto                     |
 | `content/` | Elementi legati al contenuto corrente, pagina o articolo (o a un elenco) |
 | `acf/`     | Helper dei blocchi ACF usati da `BlockRenderer`                          |
+| `block/`   | Elementi comuni ai template di modulo dei blocchi                        |
 
 | Componente                        | Uso                                                                                      | Props principali                                                                                                           |
 | --------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -246,6 +235,7 @@ Componenti Blade anonimi in `resources/views/components/`, raggruppati per carte
 | `<x-content.breadcrumbs>`         | Breadcrumb con JSON-LD                                                                   | `items` (default `Breadcrumbs::items()`), `jsonld` (default `true`)                                                        |
 | `<x-content.carousel-navigation>` | Pulsanti precedente/successivo di un carosello                                           | `id` (prefisso delle classi `-prev`/`-next`)                                                                               |
 | `<x-acf.placeholder>`             | Placeholder dei blocchi ACF nell'editor (usato da `BlockRenderer`)                       | `block`, `title`, `message`                                                                                                |
+| `<x-block.section>`               | Sezione di blocco di un template di modulo, con il container                             | `section` (`$section` di `BlockRenderer::data()`), `container` (default `true`)                                            |
 
 `<x-ui.image>` accetta come `id` l'ID dell'allegato (intero o stringa di cifre), l'array del formato _Array_ di ACF (chiave `ID` o `id`) o un `WP_Post` di tipo attachment; ogni altro valore vale come ID vuoto e mostra il fallback. La normalizzazione è `\App\get_attachment_id()` (testata con Pest). Nei campi immagine e gallery di ACF il return format consigliato resta **`id`**: al componente serve solo l'ID, da cui `wp_get_attachment_image()` ricava `src`, `srcset`, `sizes` e `alt`, mentre con _Array_ ACF calcola a ogni lettura URL e metadati di tutte le dimensioni, che non vengono usati. L'array è accettato per non rompere i campi già configurati così.
 

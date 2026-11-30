@@ -176,6 +176,17 @@ describe('validazione dei campi', () => {
     assert.match(errors, /tipo "repeater" non ammesso in un repeater/);
   });
 
+  test('section è riservato; settings, spacings e section_style non più', () => {
+    assert.match(
+      validateFields(parseFieldsSpec('S=section:text')).join('\n'),
+      /"section" riservato/,
+    );
+
+    for (const name of ['settings', 'spacings', 'section_style']) {
+      assert.deepEqual(validateFields(parseFieldsSpec(`X=${name}:text`)), [], name);
+    }
+  });
+
   test('i nomi riservati valgono solo al primo livello', () => {
     assert.deepEqual(validateFields(parseFieldsSpec('r:repeater[Data=data:text,a:text]')), []);
   });
@@ -410,10 +421,8 @@ describe('generazione dei file', () => {
         '{{-- blade-formatter-enable --}}',
         '',
         "@include('modules.test-wizard', [",
-        "  'settings' => $data['settings'],",
-        "  'section_style' => $data['section_style'],",
+        "  'section' => $data['section'],",
         "  'contents' => $data['contents'],",
-        "  'spacings' => $data['spacings'],",
         "  'title' => $fields['title'],",
         "  'immagine' => $fields['immagine'],",
         "  'cta' => $fields['cta'],",
@@ -425,16 +434,14 @@ describe('generazione dei file', () => {
       ].join('\n'),
     );
     // Nessuna logica dei campi nella view: niente closure, cicli o get_field().
-    assert.doesNotMatch(view, /\$to_link|\$section_style =|foreach|get_field\(/);
+    assert.doesNotMatch(view, /\$to_link|foreach|get_field\(/);
 
     const module = byPath['resources/views/modules/test-wizard.blade.php'];
 
-    assert.match(
-      module,
-      /<section\n {2}id="\{\{ \$settings\['id'\] \}\}"\n {2}data-block="test-wizard"/,
-    );
-    assert.match(module, /'w-full overflow-x-clip',/);
-    assert.match(module, /<div class="container mx-auto px-6 3xl:px-0">/);
+    // La sezione di blocco è il componente: niente markup della <section> nel modulo.
+    assert.match(module, /^<x-block\.section :section="\$section" data-block="test-wizard">$/m);
+    assert.match(module, /^<\/x-block\.section>$/m);
+    assert.doesNotMatch(module, /<section|container mx-auto|\$settings|\$spacings|\$section_style/);
     assert.match(
       module,
       /<x-ui\.title :tag="\$contents\['title_tag'\]" class="mb-6">\{\{ \$title \}\}/,
@@ -468,9 +475,10 @@ describe('generazione dei file', () => {
     const files = buildFiles({ ...answers(), fields: [], viewJs: false, style: false }, { dir });
 
     assert.equal(files.length, 4);
+    assert.match(files[2].content, /^<x-block\.section :section="\$section">$/m);
     assert.doesNotMatch(files[2].content, /data-block/);
     assert.doesNotMatch(files[1].content, /BlockFields/);
-    assert.match(files[1].content, /'section_style' => \$data\['section_style'\],/);
+    assert.match(files[1].content, /'section' => \$data\['section'\],/);
   });
 
   test('stringhe da tradurre del blocco', () => {

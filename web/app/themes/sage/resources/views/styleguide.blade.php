@@ -31,9 +31,18 @@
     'breadcrumbs' => 'x-content.breadcrumbs',
     'carousel-navigation' => 'x-content.carousel-navigation',
     'placeholder' => 'x-acf.placeholder',
+    'section' => 'x-block.section',
   ];
 
   $sample = __('Testo di esempio per la styleguide del tema.', 'sage');
+
+  $section = [
+    'id' => 'esempio-sezione',
+    'class' => 'w-full overflow-x-clip py-3 lg:py-6',
+    'style' => 'background-color: #f3f4f6;',
+  ];
+
+  $section_full = ['id' => 'esempio-sezione-piena'] + $section;
 
   $missing = __('Token non disponibili: esegui npm run build per generare public/build/assets/theme.json.', 'sage');
 
@@ -331,6 +340,16 @@
           'description' => __('Titolo, testo e pulsanti.', 'sage'),
       ]" :title="__('Titolo della sezione', 'sage')" />
       <x-acf.placeholder :block="['title' => __('Solo testo', 'sage')]" />
+    </section>
+
+    <section id="section" class="flex flex-col gap-6">
+      <h2 class="text-2xl font-medium"><code>&lt;x-block.section&gt;</code></h2>
+      <x-block.section :section="$section">
+        <p>{{ $sample }}</p>
+      </x-block.section>
+      <x-block.section :section="$section_full" :container="false">
+        <p>{{ $sample }} <code>:container="false"</code></p>
+      </x-block.section>
     </section>
   </div>
 @endsection

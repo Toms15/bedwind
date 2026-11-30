@@ -23,59 +23,18 @@ function fake_block_fields(array $fields): void
     );
 }
 
-describe('spacings', function () {
-    test('converte i preset di padding in classi Tailwind', function (string $padding, string $dimension, string $classes) {
-        fake_block_fields(['padding' => $padding, 'padding_dimension' => $dimension, 'margin' => 'no']);
+describe('section', function () {
+    test('restituisce gli attributi della sezione di blocco e nient\'altro oltre ai contenuti', function () {
+        fake_block_fields(['padding' => 'py', 'padding_dimension' => 'm', 'margin' => 'no', 'text_color' => '#fff']);
 
-        expect(BlockRenderer::data([])['spacings']['padding'])->toBe($classes);
-    })->with([
-        ['py', 'xl', 'py-9 lg:py-16 xl:py-20'],
-        ['py', 's', 'py-3 lg:py-6'],
-        ['pt', 'm', 'pt-5 lg:pt-8 xl:pt-10'],
-        ['pb', 'l', 'pb-7 lg:pb-12 xl:pb-16'],
-        ['no', 'xl', ''],
-        ['py', 'xxl', ''],
-    ]);
+        $data = BlockRenderer::data(['anchor' => 'intro', 'id' => 'block_1']);
 
-    test('converte i preset di margin in classi Tailwind', function (string $margin, string $dimension, string $classes) {
-        fake_block_fields(['padding' => 'no', 'margin' => $margin, 'margin_dimension' => $dimension]);
-
-        expect(BlockRenderer::data([])['spacings']['margin'])->toBe($classes);
-    })->with([
-        ['my', 'xl', 'my-9 lg:my-16 xl:my-20'],
-        ['mt', 's', 'mt-3 lg:mt-6'],
-        ['mb', 'm', 'mb-5 lg:mb-8 xl:mb-10'],
-        ['no', 'xl', ''],
-        ['mx', 'm', ''],
-    ]);
-});
-
-describe('settings', function () {
-    test('usa l\'anchor come id, altrimenti l\'id del blocco ACF', function () {
-        fake_block_fields([]);
-
-        expect(BlockRenderer::data(['anchor' => 'intro', 'id' => 'block_1'])['settings']['id'])->toBe('intro')
-            ->and(BlockRenderer::data(['anchor' => '', 'id' => 'block_1'])['settings']['id'])->toBe('block_1')
-            ->and(BlockRenderer::data([])['settings']['id'])->toBe('');
-    });
-
-    test('compone lo stile inline della section con i colori validi', function (array $colors, string $style) {
-        fake_block_fields($colors);
-
-        expect(BlockRenderer::data([])['section_style'])->toBe($style);
-    })->with([
-        'entrambi' => [['background_color' => '#112233', 'text_color' => '#fff'], 'background-color: #112233; color: #fff;'],
-        'solo sfondo' => [['background_color' => '#112233'], 'background-color: #112233;'],
-        'solo testo, sfondo non valido' => [['background_color' => 'red', 'text_color' => '#fff'], 'color: #fff;'],
-        'nessuno' => [[], ''],
-    ]);
-
-    test('scarta i colori non validi', function () {
-        fake_block_fields(['background_color' => '#112233', 'text_color' => 'red']);
-
-        expect(BlockRenderer::data([])['settings'])
-            ->background_color->toBe('#112233')
-            ->text_color->toBe('');
+        expect(array_keys($data))->toBe(['section', 'contents'])
+            ->and($data['section'])->toBe([
+                'id' => 'intro',
+                'class' => 'w-full overflow-x-clip py-5 lg:py-8 xl:py-10',
+                'style' => 'color: #fff;',
+            ]);
     });
 });
 

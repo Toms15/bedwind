@@ -109,10 +109,8 @@ export const RESERVED_NAMES = new Set([
   'buttons',
   'block',
   'data',
-  'settings',
+  'section',
   'contents',
-  'spacings',
-  'section_style',
   'fields',
   'item',
   'image_id',
@@ -981,9 +979,9 @@ function schemaEntry(field) {
  * View del blocco (blocks/<slug>/<slug>.blade.php): prepara i dati, nessun markup.
  *
  * Dichiara solo lo schema dei campi del blocco: la lettura e la normalizzazione
- * stanno in \App\Blocks\BlockFields::read(), i dati comuni (con section_style
- * e i pulsanti) in BlockRenderer::data(). Il template di modulo riceve le
- * chiavi di data() e i campi come variabili piatte.
+ * stanno in \App\Blocks\BlockFields::read(), i dati comuni (gli attributi della
+ * sezione di blocco e i contenuti) in BlockRenderer::data(). Il template di
+ * modulo riceve section, contents e i campi come variabili piatte.
  *
  * @param {{ slug: string, title: string, fields: Field[] }} block
  */
@@ -1015,10 +1013,8 @@ export function buildView({ slug, title: rawTitle, fields }) {
     '{{-- blade-formatter-enable --}}',
     '',
     `@include('modules.${slug}', [`,
-    "  'settings' => $data['settings'],",
-    "  'section_style' => $data['section_style'],",
+    "  'section' => $data['section'],",
     "  'contents' => $data['contents'],",
-    "  'spacings' => $data['spacings'],",
     ...fields.map((field) => `  ${phpString(field.name)} => $fields[${phpString(field.name)}],`),
     '])',
     '',
@@ -1103,17 +1099,16 @@ function fieldMarkup(field, value, { heading, indent, nested = false }) {
  * nel repeater il primo sotto-campo text è il titolo della voce (next_heading,
  * oppure title_tag se il blocco non ha un campo "title").
  * true/false e select non hanno markup: sono elencati in un commento, da usare
- * per le varianti. Con view.js la <section> ha data-block="<slug>", usato dallo script.
+ * per le varianti. La sezione di blocco è il componente <x-block.section>; con
+ * view.js ha data-block="<slug>", usato dallo script.
  *
  * @param {{ slug: string, title: string, fields: Field[] }} block
  */
 export function buildModule({ slug, title: rawTitle, fields, viewJs = false }) {
   const title = commentText(rawTitle);
   const vars = [
-    '  @var array $settings Impostazioni del blocco (id, colori).',
+    '  @var array{id: string, class: string, style: string} $section Attributi della sezione di blocco.',
     '  @var array $contents Dati comuni del blocco (title_tag, next_heading).',
-    '  @var array $spacings Classi di padding e margin.',
-    "  @var string $section_style Stile inline della section ('' se assente).",
     ...fields.map((field) => `  @var ${phpDocType(field)} $${field.name} ${fieldNote(field)}.`),
   ];
 
@@ -1189,21 +1184,9 @@ export function buildModule({ slug, title: rawTitle, fields, viewJs = false }) {
     ...vars,
     '--}}',
     '',
-    '<section',
-    `  id="{{ $settings['id'] }}"`,
-    ...(viewJs ? [`  data-block="${slug}"`] : []),
-    '  {{-- blade-formatter-disable --}}',
-    '  @class(array_filter([',
-    "    'w-full overflow-x-clip',",
-    "    $spacings['padding'],",
-    "    $spacings['margin'],",
-    '  ]))',
-    '  {{-- blade-formatter-enable --}}',
-    '  @if ($section_style) style="{{ $section_style }}" @endif>',
-    '  <div class="container mx-auto px-6 3xl:px-0">',
-    ...body,
-    '  </div>',
-    '</section>',
+    `<x-block.section :section="$section"${viewJs ? ` data-block="${slug}"` : ''}>`,
+    ...body.map((line) => line.replace(/^ {2}/, '')),
+    '</x-block.section>',
     '',
   ].join('\n');
 }

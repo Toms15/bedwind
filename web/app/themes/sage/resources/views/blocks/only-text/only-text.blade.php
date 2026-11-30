@@ -12,9 +12,7 @@
 {{-- blade-formatter-enable --}}
 
 @include('modules.only-text', [
-  'settings' => $data['settings'],
-  'section_style' => $data['section_style'],
+  'section' => $data['section'],
   'contents' => $data['contents'],
-  'spacings' => $data['spacings'],
   'buttons' => $data['contents']['buttons'],
 ])

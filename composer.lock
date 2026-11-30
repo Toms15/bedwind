@@ -212,8 +212,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-24T09:06:52+00:00",
-            "published-time": "2026-08-24T09:07:57+00:00"
+            "time": "2026-08-24T09:06:52+00:00"
         },
         {
             "name": "inpsyde/wp-translation-downloader",
@@ -275,8 +274,7 @@
                 "issues": "https://github.com/inpsyde/wp-translation-downloader/issues",
                 "source": "https://github.com/inpsyde/wp-translation-downloader/tree/2.6"
             },
-            "time": "2025-05-28T12:02:26+00:00",
-            "published-time": "2025-05-28T12:03:22+00:00"
+            "time": "2025-05-28T12:02:26+00:00"
         },
         {
             "name": "oscarotero/env",
@@ -406,8 +404,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-08-24T00:54:40+00:00",
-            "published-time": "2026-08-24T01:09:05+00:00"
+            "time": "2026-08-24T00:54:40+00:00"
         },
         {
             "name": "roots/bedrock-autoloader",
@@ -482,8 +479,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-03-09T23:11:00+00:00",
-            "published-time": "2026-03-09T23:15:52+00:00"
+            "time": "2026-03-09T23:11:00+00:00"
         },
         {
             "name": "roots/bedrock-disallow-indexing",
@@ -542,8 +538,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-03-10T01:48:06+00:00",
-            "published-time": "2026-03-10T01:50:19+00:00"
+            "time": "2026-03-10T01:48:06+00:00"
         },
         {
             "name": "roots/wordpress",
@@ -586,8 +581,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-03-22T13:26:54+00:00",
-            "published-time": "2026-11-18T17:14:22+00:00"
+            "time": "2026-03-22T13:26:54+00:00"
         },
         {
             "name": "roots/wordpress-core-installer",
@@ -654,8 +648,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-03-22T03:17:23+00:00",
-            "published-time": "2026-03-22T03:22:05+00:00"
+            "time": "2026-03-22T03:17:23+00:00"
         },
         {
             "name": "roots/wordpress-no-content",
@@ -726,8 +719,7 @@
                     "type": "other"
                 }
             ],
-            "time": "2026-11-18T17:13:39+00:00",
-            "published-time": "2026-11-18T17:13:48+00:00"
+            "time": "2026-11-18T17:13:39+00:00"
         },
         {
             "name": "roots/wp-config",
@@ -773,8 +765,7 @@
                 "issues": "https://github.com/roots/wp-config/issues",
                 "source": "https://github.com/roots/wp-config/tree/master"
             },
-            "time": "2018-08-10T14:18:38+00:00",
-            "published-time": "2018-08-11T03:40:51+00:00"
+            "time": "2018-08-10T14:18:38+00:00"
         },
         {
             "name": "symfony/polyfill-ctype",
@@ -857,8 +848,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-04-10T16:19:22+00:00",
-            "published-time": "2026-04-26T14:44:50+00:00"
+            "time": "2026-04-10T16:19:22+00:00"
         },
         {
             "name": "symfony/polyfill-mbstring",
@@ -943,8 +933,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-28T09:35:49+00:00",
-            "published-time": "2026-10-28T10:07:45+00:00"
+            "time": "2026-10-28T09:35:49+00:00"
         },
         {
             "name": "symfony/polyfill-php80",
@@ -1028,21 +1017,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-09-25T15:50:05+00:00",
-            "published-time": "2026-09-30T10:23:35+00:00"
+            "time": "2026-09-25T15:50:05+00:00"
         },
         {
             "name": "vlucas/phpdotenv",
-            "version": "v5.8.0",
+            "version": "v5.8.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpdotenv/phpdotenv.git",
-                "reference": "96149103e62ac67e915f6d2ef59b72dee2e011e0"
+                "reference": "ba37876e98122ca15151247ce1187d20ee8bf4e0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpdotenv/phpdotenv/zipball/96149103e62ac67e915f6d2ef59b72dee2e011e0",
-                "reference": "96149103e62ac67e915f6d2ef59b72dee2e011e0",
+                "url": "https://api.github.com/repos/phpdotenv/phpdotenv/zipball/ba37876e98122ca15151247ce1187d20ee8bf4e0",
+                "reference": "ba37876e98122ca15151247ce1187d20ee8bf4e0",
                 "shasum": ""
             },
             "require": {
@@ -1101,7 +1089,7 @@
             ],
             "support": {
                 "issues": "https://github.com/phpdotenv/phpdotenv/issues",
-                "source": "https://github.com/phpdotenv/phpdotenv/tree/v5.8.0"
+                "source": "https://github.com/phpdotenv/phpdotenv/tree/v5.8.1"
             },
             "funding": [
                 {
@@ -1113,8 +1101,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-25T16:26:19+00:00",
-            "published-time": "2026-10-25T16:26:50+00:00"
+            "time": "2026-11-23T00:53:11+00:00"
         },
         {
             "name": "wpengine/advanced-custom-fields-pro",
@@ -1202,8 +1189,7 @@
                 "issues": "https://github.com/laravel/pint/issues",
                 "source": "https://github.com/laravel/pint"
             },
-            "time": "2026-11-11T16:45:13+00:00",
-            "published-time": "2026-11-11T16:45:39+00:00"
+            "time": "2026-11-11T16:45:13+00:00"
         },
         {
             "name": "roave/security-advisories",
@@ -1632,5 +1618,5 @@
         "php": ">=8.2"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }

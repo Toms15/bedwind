@@ -28,7 +28,7 @@ class BlockRenderer
      * quindi dichiararli aggiungerebbe solo rischi di TypeError.
      * $content è l'HTML delle InnerBlocks: i blocchi del tema non usano InnerBlocks
      * (niente supports.jsx), quindi non viene passato alle view. Da non confondere
-     * con il campo ACF "content", letto da data() con get_field().
+     * con il campo ACF "content" di Solo testo.
      *
      * @param  array<string, mixed>  $block  I dati del blocco ACF (name, id, anchor, ...).
      * @param  string  $content  L'HTML delle InnerBlocks (non usato).
@@ -75,12 +75,9 @@ class BlockRenderer
      * section sono gli attributi della sezione di blocco (id, class, style) da
      * BlockSection::attributes(), pronti per <x-block.section :section="$section">.
      *
-     * contents.buttons sono i pulsanti del blocco Solo testo (repeater "buttons",
-     * sotto-campo link "button") già normalizzati con la regola del link di
-     * BlockFields: url sanificato, target _self/_blank, label; i pulsanti senza
-     * un URL valido sono scartati.
-     *
-     * Convenzione dei titoli per ogni blocco:
+     * contents è la convenzione dei titoli, l'unico campo letto per nome
+     * (title_formatting); title, content, buttons e gli altri sono campi del
+     * blocco, da dichiarare nello schema di BlockFields::read() nella view:
      * - contents.title_tag è il tag del titolo del blocco (title_formatting ACF,
      *   limitato a h1..h6/p, default 'h2'): <x-ui.title :tag="$contents['title_tag']">.
      * - contents.next_heading è il tag per i titoli figli del blocco
@@ -90,24 +87,13 @@ class BlockRenderer
      * @return array{
      *     section: array{id: string, class: string, style: string},
      *     contents: array{
-     *         title: mixed,
-     *         title_formatting: mixed,
      *         title_tag: 'h1'|'h2'|'h3'|'h4'|'h5'|'h6'|'p',
-     *         next_heading: 'h2'|'h3'|'h4'|'h5'|'h6'|'p',
-     *         content: mixed,
-     *         buttons: list<array{url: string, target: '_self'|'_blank', label: string}>
+     *         next_heading: 'h2'|'h3'|'h4'|'h5'|'h6'|'p'
      *     }
      * } I dati del blocco preparati, raggruppati per tipo.
      */
     public static function data(array $block): array
     {
-        // Pulsanti: le righe del repeater con un link valido, con la regola del
-        // link dei campi del blocco (BlockFields); [] quando non ci sono righe.
-        $buttons = array_map(
-            fn (array $row) => $row['button'],
-            BlockFields::read(['buttons' => ['repeater' => ['button' => 'link']]])['buttons'],
-        );
-
         $title_formatting = get_field('title_formatting');
         $title_tag = in_array($title_formatting, ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p'], true)
             ? $title_formatting
@@ -117,12 +103,8 @@ class BlockRenderer
             'section' => BlockSection::attributes($block),
 
             'contents' => [
-                'title' => get_field('title'),
-                'title_formatting' => $title_formatting,
                 'title_tag' => $title_tag,
                 'next_heading' => \App\get_next_heading_level($title_tag),
-                'content' => get_field('content'),
-                'buttons' => $buttons,
             ],
         ];
     }

@@ -90,8 +90,8 @@ const TYPE_ALIASES = {
 /**
  * Nomi di campo vietati al primo livello:
  *  - i campi del gruppo condiviso "Impostazioni blocco" (block == all);
- *  - title_formatting e buttons, letti da BlockRenderer::data() con una forma
- *    precisa (title_formatting viene aggiunto dal wizard insieme a "title");
+ *  - title_formatting, l'unico campo letto per nome da BlockRenderer::data()
+ *    (la convenzione dei titoli; viene aggiunto dal wizard insieme a "title");
  *  - le variabili del modulo generato (ogni campo diventa una variabile
  *    $<name>): le chiavi di BlockRenderer::data() passate dalla view, le
  *    variabili dei cicli (item per il repeater, image_id per la gallery) e le
@@ -106,7 +106,6 @@ export const RESERVED_NAMES = new Set([
   'background_color',
   'text_color',
   'title_formatting',
-  'buttons',
   'block',
   'data',
   'section',
@@ -979,9 +978,10 @@ function schemaEntry(field) {
  * View del blocco (blocks/<slug>/<slug>.blade.php): prepara i dati, nessun markup.
  *
  * Dichiara solo lo schema dei campi del blocco: la lettura e la normalizzazione
- * stanno in \App\Blocks\BlockFields::read(), i dati comuni (gli attributi della
- * sezione di blocco e i contenuti) in BlockRenderer::data(). Il template di
- * modulo riceve section, contents e i campi come variabili piatte.
+ * stanno in \App\Blocks\BlockFields::read(), i dati comuni (gli attributi
+ * della sezione di blocco e la convenzione dei titoli) in BlockRenderer::data().
+ * Il template di modulo riceve section, contents e i campi come variabili
+ * piatte.
  *
  * @param {{ slug: string, title: string, fields: Field[] }} block
  */

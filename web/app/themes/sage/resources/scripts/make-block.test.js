@@ -187,6 +187,17 @@ describe('validazione dei campi', () => {
     }
   });
 
+  test('title_formatting è riservato; buttons non più (è un campo del blocco come gli altri)', () => {
+    assert.match(
+      validateFields(parseFieldsSpec('F=title_formatting:text')).join('\n'),
+      /"title_formatting" riservato/,
+    );
+    assert.deepEqual(
+      validateFields(parseFieldsSpec('Pulsanti=buttons:repeater[Pulsante=button:link]')),
+      [],
+    );
+  });
+
   test('i nomi riservati valgono solo al primo livello', () => {
     assert.deepEqual(validateFields(parseFieldsSpec('r:repeater[Data=data:text,a:text]')), []);
   });
@@ -715,6 +726,21 @@ describe('titoli, slug, icone e scrittura', () => {
     });
 
     assert.match(module, /@var 'chiaro'\|'scuro'\|'' \$stile /);
+  });
+
+  test('un campo buttons (repeater con un link button) è un campo del blocco come gli altri', () => {
+    const block = {
+      slug: 'prova',
+      title: 'Prova',
+      fields: parseFieldsSpec('Pulsanti=buttons:repeater[Pulsante=button:link]'),
+    };
+    const view = buildView(block);
+    const module = buildModule(block);
+
+    assert.match(view, /'buttons' => \['repeater' => \[\n\s+'button' => 'link',\n\s+\]\],/);
+    assert.match(view, /^ {2}'buttons' => \$fields\['buttons'\],$/m);
+    assert.match(module, /@foreach \(\$buttons as \$item\)/);
+    assert.match(module, /:link="\$item\['button'\]\['url'\]"/);
   });
 
   test('slug non ricavabile dal titolo: suggerisce --slug', () => {

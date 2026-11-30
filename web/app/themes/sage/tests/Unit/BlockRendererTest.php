@@ -24,7 +24,7 @@ function fake_block_fields(array $fields): void
 }
 
 describe('section', function () {
-    test('restituisce gli attributi della sezione di blocco e nient\'altro oltre ai contenuti', function () {
+    test('restituisce gli attributi della sezione di blocco e nient\'altro oltre alla convenzione dei titoli', function () {
         fake_block_fields(['padding' => 'py', 'padding_dimension' => 'm', 'margin' => 'no', 'text_color' => '#fff']);
 
         $data = BlockRenderer::data(['anchor' => 'intro', 'id' => 'block_1']);
@@ -54,20 +54,13 @@ describe('contents', function () {
         [null, 'h2', 'h3'],
     ]);
 
-    test('normalizza i pulsanti con la regola del link e scarta quelli non validi', function () {
-        fake_block_fields(['buttons' => [
-            3 => ['button' => ['url' => '/a', 'title' => 'A', 'target' => '_blank']],
-            5 => ['button' => ['url' => 'javascript:alert(1)', 'title' => 'X']],
-            6 => ['button' => null],
-            7 => ['button' => ['url' => '/b', 'title' => '', 'target' => '_top']],
-        ]]);
-        expect(BlockRenderer::data([])['contents']['buttons'])->toBe([
-            ['url' => '/a', 'target' => '_blank', 'label' => 'A'],
-            ['url' => '/b', 'target' => '_self', 'label' => '/b'],
-        ]);
+    test('contiene solo la convenzione dei titoli e non legge i campi di Solo testo', function () {
+        Functions\expect('get_field')->with(Mockery::anyOf('title', 'content', 'buttons'))->never();
+        Functions\expect('get_field')->with('title_formatting')->once()->andReturn('h3');
+        Functions\expect('get_field')->with(Mockery::notAnyOf('title', 'content', 'buttons', 'title_formatting'))->andReturn(null);
+        Functions\when('sanitize_hex_color')->justReturn(null);
 
-        fake_block_fields(['buttons' => false]);
-        expect(BlockRenderer::data([])['contents']['buttons'])->toBe([]);
+        expect(BlockRenderer::data([])['contents'])->toBe(['title_tag' => 'h3', 'next_heading' => 'h4']);
     });
 });
 

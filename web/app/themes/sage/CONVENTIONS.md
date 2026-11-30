@@ -41,7 +41,7 @@ I blocchi ACF sono consentiti in ogni editor; i blocchi core solo nei post type 
 
 **View del blocco** (`blocks/<slug>/<slug>.blade.php`): un unico blocco `@php`, racchiuso fra `{{-- blade-formatter-disable --}}`/`{{-- blade-formatter-enable --}}`, che
 
-- chiama `\App\Blocks\BlockRenderer::data($block)`, che restituisce i dati comuni raggruppati in `section` (gli attributi della sezione di blocco, `id`, `class` e `style`, preparati da `\App\Blocks\BlockSection` con le Impostazioni blocco) e `contents` (`title`, `title_formatting`, `title_tag`, `next_heading`, `content`, `buttons`: lista di `{url, target, label}` già normalizzati con la regola del link, senza i pulsanti con un URL non valido);
+- chiama `\App\Blocks\BlockRenderer::data($block)`, che restituisce i dati comuni raggruppati in `section` (gli attributi della sezione di blocco, `id`, `class` e `style`, preparati da `\App\Blocks\BlockSection` con le Impostazioni blocco) e `contents`, la convenzione dei titoli (`title_tag` e `next_heading`, da `title_formatting`, l'unico campo che `data()` legge per nome);
 - legge i campi del blocco con `\App\Blocks\BlockFields::read([...])`, dichiarandoli con uno schema (nome del campo => tipo ACF, `['repeater' => [...]]` per un repeater): la normalizzazione per tipo sta lì, testata con Pest (vedi [Campi del blocco](#campi-del-blocco));
 - è seguito da `@include('modules.<slug>', [...])`, che passa solo ciò che il modulo stampa.
 
@@ -51,30 +51,29 @@ I blocchi ACF sono consentiti in ogni editor; i blocchi core solo nei post type 
   $data = \App\Blocks\BlockRenderer::data($block);
   $fields = \App\Blocks\BlockFields::read([
     'title' => 'text',
-    'cta' => 'link',
-    'voci' => ['repeater' => [
-      'testo' => 'text',
-      'foto' => 'image',
-    ]],
+    'content' => 'wysiwyg',
+    'buttons' => ['repeater' => ['button' => 'link']],
   ]);
 @endphp
 {{-- blade-formatter-enable --}}
 
-@include('modules.cards', [
+@include('modules.only-text', [
   'section' => $data['section'],
   'contents' => $data['contents'],
   'title' => $fields['title'],
-  'cta' => $fields['cta'],
-  'voci' => $fields['voci'],
+  'content' => $fields['content'],
+  'buttons' => array_map(fn ($row) => $row['button'], $fields['buttons']),
 ])
 ```
+
+Un repeater con più sotto-campi, es. `'voci' => ['repeater' => ['testo' => 'text', 'foto' => 'image']]`, si passa al modulo così com'è (`'voci' => $fields['voci']`) e il modulo lo scorre con `@foreach ($voci as $item)`, leggendo `$item['testo']` e `$item['foto']`.
 
 **Modulo** (`modules/<slug>.blade.php`): un'intestazione `{{-- --}}` con il `@var` di ogni variabile, poi:
 
 ```blade
 <x-block.section :section="$section">
-  @if ($contents['title'])
-    <x-ui.title :tag="$contents['title_tag']" class="mb-6">{{ $contents['title'] }}</x-ui.title>
+  @if ($title)
+    <x-ui.title :tag="$contents['title_tag']" class="mb-6">{{ $title }}</x-ui.title>
   @endif
   ...
 </x-block.section>
@@ -94,7 +93,7 @@ I blocchi ACF sono consentiti in ogni editor; i blocchi core solo nei post type 
 | _Blocco: …_ (uno per blocco)      | `group_<id>.json`          | _Blocco è uguale a_ il blocco (`acf/<slug>`) | i campi del blocco, es. _Blocco: Solo testo_ (`group_6b0457c69122b.json`): `title`, `title_formatting`, `content`, `buttons`    |
 
 - il gruppo condiviso ha `menu_order` 100, i gruppi dei blocchi 0: nel form del blocco i campi del blocco vengono prima, le impostazioni condivise per ultime, in un accordion chiuso;
-- sono condivisi solo spaziature e colori: un nuovo blocco non riceve nient'altro. `BlockRenderer::data()` legge comunque `title`, `title_formatting`, `content` e `buttons` per nome (`null`/`[]` quando il blocco non ha quei campi): per usarli in un nuovo blocco crea nel suo gruppo campi **con gli stessi nomi** (chiavi nuove: una chiave di campo appartiene a un solo gruppo), oppure un _Clone_ seamless dei campi di _Solo testo_;
+- sono condivisi solo spaziature e colori: un nuovo blocco non riceve nient'altro. `BlockRenderer::data()` legge per nome solo `title_formatting`, per la convenzione dei titoli (default `h2` quando il blocco non ha il campo): per scegliere il tag del titolo in un nuovo blocco crea nel suo gruppo un campo `title_formatting` (chiave nuova: una chiave di campo appartiene a un solo gruppo; il wizard lo aggiunge insieme a `title`). `title`, `content`, `buttons` e gli altri sono campi del blocco come tutti gli altri, da dichiarare nello schema di `BlockFields::read()` nella view;
 - **non cambiare mai la chiave o il nome di un campo esistente**, nemmeno spostandolo in un altro gruppo: i dati dei blocchi in `post_content` salvano ogni valore per nome con un riferimento `_<name>` → chiave del campo, e `get_field()` e il form del blocco risolvono il campo da quella chiave (`acf_get_field()` lo trova in qualunque gruppo). Una chiave o un nome nuovi rendono orfani i valori salvati. I campi si spostano fra gruppi modificando il JSON (o con _Sposta_ nella schermata del field group), mantenendo chiave e nome, e aggiornando `modified`;
 - i gruppi esistono solo in `acf-json/` (non nel database): _Sincronizzazione disponibile_ in _ACF → Gruppi di campi_ li elenca perché non c'è una copia nel database; sincronizzarli li importa con le stesse chiavi (senza duplicati), ma non è necessario.
 
@@ -154,7 +153,7 @@ npm run make:block -- --title "Card in evidenza" --description "Elenco di card c
 - tipi: `text`, `textarea`, `wysiwyg`, `image` (ID), `gallery` (ID, es. `Galleria:gallery`), `link`, `true_false`, `select`, `repeater`;
 - `select` con le scelte fra tonde separate da `|`: `Stile:select(Chiaro|Scuro)` o `Stile:select(chiaro=Chiaro|scuro=Scuro)`;
 - `repeater` con i sotto-campi fra quadre, con i tipi semplici (`text`, `textarea`, `wysiwyg`, `image`, `gallery`, `link`, `true_false`): `Voci:repeater[Testo:text!,Immagine:image,Foto:gallery]`;
-- un campo `title` (di tipo `text`) è il titolo del blocco: il wizard aggiunge anche `title_formatting` (come in _Solo testo_), il modulo lo stampa con `<x-ui.title :tag="$contents['title_tag']">` e il placeholder dell'editor lo mostra. Sono riservati i nomi del gruppo condiviso (`padding`, `margin`, …), `title_formatting`, `buttons` e le variabili del modulo (le chiavi passate dalla view `section` e `contents`; le variabili della view `block`, `data`, `fields`, che `@include` passa anche al modulo; le variabili dei cicli `item` e `image_id`; …).
+- un campo `title` (di tipo `text`) è il titolo del blocco: il wizard aggiunge anche `title_formatting` (come in _Solo testo_), il modulo lo stampa con `<x-ui.title :tag="$contents['title_tag']">` e il placeholder dell'editor lo mostra. Sono riservati i nomi del gruppo condiviso (`padding`, `margin`, …), `title_formatting` (l'unico campo letto per nome da `BlockRenderer::data()`) e le variabili del modulo (le chiavi passate dalla view `section` e `contents`; le variabili della view `block`, `data`, `fields`, che `@include` passa anche al modulo; le variabili dei cicli `item` e `image_id`; …).
 
 **Cosa genera**:
 
@@ -172,7 +171,7 @@ npm run make:block -- --title "Card in evidenza" --description "Elenco di card c
 Slug di esempio: `cards`. Il punto di partenza è `npm run make:block` ([wizard](#nuovo-blocco-con-il-wizard)), che esegue i punti 1, 2 (con il field group in `acf-json/`), 3, 4, 5, 6 e 8 (salvo la traduzione in `en_US.po`); la checklist resta il riferimento per controllare il risultato e per i blocchi scritti a mano, copiando da `only-text`.
 
 1. **Metadati**: crea `resources/views/blocks/cards/block.json` con `"name": "acf/cards"`, `title`/`description`/`keywords` in italiano, una `category` del tema, `icon` = SVG di un'icona Phosphor con peso `fill`, `"textdomain": "sage"`, `"apiVersion": 3`, `supports` con solo `"anchor": true` e `"align": false` (niente `supports.jsx`: i blocchi del tema non usano InnerBlocks e `blockVersion` 3 lo ignora), `acf.blockVersion: 3` e `acf.renderCallback: "App\\Blocks\\BlockRenderer::render"`. Non serve registrarlo in PHP: `app/blocks.php` registra i blocchi del manifest, che `npm run dev`/`npm run build` (o `npm run blocks:manifest`) rigenerano dai `block.json`. Committa anche `resources/views/blocks/blocks-manifest.php`.
-2. **Campi**: in locale, in _ACF → Gruppi di campi_, crea un gruppo con il nome del blocco (es. _Blocco: Card_) con etichette in italiano, posizione _Blocco è uguale a_ il nuovo blocco (`acf/cards`) e ordine 0. Spaziature e colori arrivano dal gruppo condiviso _Impostazioni blocco_: non aggiungerli. Per titolo, testo o pulsanti usa i nomi `title`, `title_formatting`, `content`, `buttons` (letti da `BlockRenderer::data()`). Il salvataggio scrive `acf-json/group_*.json`: committalo. Non cambiare mai chiave o nome dei campi già usati da blocchi salvati (vedi [Blocchi ACF](#blocchi-acf)).
+2. **Campi**: in locale, in _ACF → Gruppi di campi_, crea un gruppo con il nome del blocco (es. _Blocco: Card_) con etichette in italiano, posizione _Blocco è uguale a_ il nuovo blocco (`acf/cards`) e ordine 0. Spaziature e colori arrivano dal gruppo condiviso _Impostazioni blocco_: non aggiungerli. Per il tag del titolo usa il nome `title_formatting` (letto da `BlockRenderer::data()`); titolo, testo, pulsanti e gli altri campi del blocco si dichiarano nello schema di `BlockFields::read()` nella view (es. `title`, `content`, `buttons` come in _Solo testo_). Il salvataggio scrive `acf-json/group_*.json`: committalo. Non cambiare mai chiave o nome dei campi già usati da blocchi salvati (vedi [Blocchi ACF](#blocchi-acf)).
 3. **View del blocco**: crea `resources/views/blocks/cards/cards.blade.php`: `BlockRenderer::data($block)`, `BlockFields::read([...])` con lo schema dei campi del blocco, poi `@include('modules.cards', [...])`.
 4. **Asset (facoltativi)**: solo se il blocco ha bisogno di JS o CSS propri, aggiungi `resources/views/blocks/cards/view.js` e/o `style.css` (vedi [Asset dei blocchi](#asset-dei-blocchi)), poi riavvia `npm run dev`.
 5. **Modulo**: crea `resources/views/modules/cards.blade.php` con l'intestazione `@var`, il markup dentro `<x-block.section :section="$section">` (la sezione di blocco con il container), `<x-ui.title :tag>` per il titolo e `next_heading` per i titoli figli. Usa i [componenti](#componenti) per pulsanti, immagini e titoli.

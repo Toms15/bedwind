@@ -65,7 +65,7 @@
 | M52 | ✅ | `BlockFields::read()`: lettura dei campi del blocco in un modulo PHP, il wizard emette solo lo schema | Blocchi | 🟠 | M | M47, M49 |
 | M53 | ✅ | Upload SVG: test di caratterizzazione e predicati unici per nome e contenuto | Sicurezza | 🟠 | M | M06 |
 | M54 | ✅ | Sezione di blocco: `BlockSection` e `<x-block.section>`, test di coerenza ACF ↔ classi | Blocchi | 🟠 | M | M52 |
-| M55 | ⬜ | `contents` di `data()` legge i campi di only-text per tutti i blocchi | Blocchi | 🟢 | M | M54 |
+| M55 | ✅ | `contents` di `data()` solo con la convenzione dei titoli | Blocchi | 🟢 | M | M54 |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 
@@ -598,10 +598,17 @@
   - Test Pest di coerenza: legge `acf-json/group_69c1778d2ba98.json`; ogni direzione (diversa da `no`) per ogni taglia produce classi non vuote, e ogni voce delle tabelle corrisponde a una scelta ACF.
   - Wizard: il template di modulo generato usa `<x-block.section :section="$section">` (con `data-block="<slug>"` solo con `view.js`); la view passa `section` e `contents`; `RESERVED_NAMES` guadagna `section` e perde `settings`, `spacings`, `section_style`. Anche `only-text` passa al componente.
 
-### M55 – `contents` di `data()` legge i campi di only-text per tutti i blocchi 🟢 M
+### M55 – `contents` di `data()` solo con la convenzione dei titoli 🟢 M
 *Fonte: grilling di M54 (2026-11-30)*
 - **Problema:** `BlockRenderer::data()` legge `title`, `title_formatting`, `content` e `buttons` per qualunque blocco, ma quei campi stanno nel gruppo "Blocco: Solo testo" (`acf/only-text`). È un residuo di prima di M30: per i blocchi generati `contents` è quasi tutto `null`, e `RESERVED_NAMES` deve riservare quei nomi.
-- **Da decidere:** spostare quei campi nella view di `only-text` con `BlockFields::read()` e dove tenere la convenzione `title_tag`/`next_heading`.
+- **Decisioni (grilling del 2026-11-30)**
+  - `data()` restituisce `section` e `contents`; `contents` contiene solo la convenzione dei titoli (`title_tag`, `next_heading`). Il nome `contents` resta, così i template di modulo generati non vanno migrati.
+  - La regola del tag del titolo resta in `data()`: legge per nome solo `title_formatting` (h1–h6/p, default `h2`) e calcola `next_heading` con `\App\get_next_heading_level()`. Spariscono `contents.title`, `contents.title_formatting` (il valore grezzo), `contents.content` e `contents.buttons`.
+  - `only-text` diventa come un blocco generato: la view dichiara `title`, `content` e `buttons` (repeater con il link `button`) nello schema di `BlockFields::read()`, estrae i pulsanti con un `array_map` e passa al modulo variabili piatte (`$title`, `$content`, `$buttons`).
+  - Wizard: `RESERVED_NAMES` perde `buttons` (ora è un nome di campo ammesso) e tiene `title_formatting`.
+  - Il placeholder dell'editor (`render()` con `get_field('title')`) non cambia.
+  - Test: `contents` ha esattamente `title_tag` e `next_heading`, e `data()` non chiama `get_field()` con `title`, `content` o `buttons`; il test sui pulsanti è tolto (la regola del link è coperta dai test di `BlockFields`).
+  - README: nota "Blocchi scritti prima di M55" (da aggiornare solo i blocchi scritti a mano copiando `only-text`).
 
 ## Già a posto (verificato)
 - I salt vengono da env.

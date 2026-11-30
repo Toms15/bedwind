@@ -1,0 +1,47 @@
+/*
+ * Stili del blocco Carosello (acf/carousel): caricati solo nelle pagine che
+ * mostrano il blocco (App\Blocks\BlockAssets). Le utility Tailwind sono già in
+ * app.css: usa questo file per ciò che non riescono a esprimere.
+ *
+ * Solo il CSS di Swiper che serve: il core e i moduli usati da view.js
+ * (Navigation, Pagination, A11y). I pulsanti sono quelli di
+ * <x-content.carousel-navigation>: di navigation.css servono le classi di
+ * stato (swiper-button-lock nasconde i pulsanti quando le slide stanno tutte
+ * nella riga). I colori vengono dai token del tema.
+ *
+ * Il CSS di Swiper sta nel layer components: le utility di app.css (layer
+ * utilities) lo sovrascrivono, es. flex e h-auto sulle .swiper-slide o
+ * l'opacity-50 dei pulsanti disabilitati. L'ordine dei layer è dichiarato qui
+ * come in app.css, così resta giusto anche se questo file viene caricato prima.
+ */
+
+@layer theme, base, components, utilities;
+
+@import 'swiper/css' layer(components);
+@import 'swiper/css/navigation' layer(components);
+@import 'swiper/css/pagination' layer(components);
+@import 'swiper/css/a11y' layer(components);
+
+@reference "../../../css/app.css";
+
+[data-block='carousel'] {
+  --swiper-theme-color: var(--color-primary-500);
+  --swiper-pagination-color: var(--color-primary-500);
+
+  /* Bullet inattivi al 50% del colore del testo: almeno 3:1 sullo sfondo (WCAG 1.4.11). */
+  --swiper-pagination-bullet-inactive-color: currentColor;
+  --swiper-pagination-bullet-inactive-opacity: 0.5;
+  --swiper-pagination-bullet-size: 0.625rem;
+  --swiper-pagination-bullet-horizontal-gap: 0.375rem;
+
+  /* La paginazione sta sotto le slide, non sopra le immagini. */
+  .swiper-pagination {
+    position: static;
+    margin-top: 2rem;
+  }
+
+  .swiper-pagination-bullet:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}

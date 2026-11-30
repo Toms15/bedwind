@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "acf/divider",
+  "title": "Separatore",
+  "description": "Spazio o linea fra due sezioni",
+  "category": "dividers",
+  "textdomain": "sage",
+  "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\" fill=\"currentColor\"><path d=\"M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM184,136H72a8,8,0,0,1,0-16H184a8,8,0,0,1,0,16Z\"/></svg>",
+  "keywords": ["separatore", "spazio", "linea"],
+  "supports": {
+    "anchor": true,
+    "align": false
+  },
+  "acf": {
+    "blockVersion": 3,
+    "renderCallback": "App\\Blocks\\BlockRenderer::render"
+  }
+}

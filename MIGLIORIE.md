@@ -66,6 +66,7 @@
 | M53 | ✅ | Upload SVG: test di caratterizzazione e predicati unici per nome e contenuto | Sicurezza | 🟠 | M | M06 |
 | M54 | ✅ | Sezione di blocco: `BlockSection` e `<x-block.section>`, test di coerenza ACF ↔ classi | Blocchi | 🟠 | M | M52 |
 | M55 | ✅ | `contents` di `data()` solo con la convenzione dei titoli | Blocchi | 🟢 | M | M54 |
+| M56 | ✅ | Blocchi di default del boilerplate (Hero, Testo e immagine, Card, Galleria, CTA, FAQ, Separatore, Carosello con Swiper) | Blocchi | 🟠 | L | M47, M52, M54, M55 |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 
@@ -609,6 +610,18 @@
   - Il placeholder dell'editor (`render()` con `get_field('title')`) non cambia.
   - Test: `contents` ha esattamente `title_tag` e `next_heading`, e `data()` non chiama `get_field()` con `title`, `content` o `buttons`; il test sui pulsanti è tolto (la regola del link è coperta dai test di `BlockFields`).
   - README: nota "Blocchi scritti prima di M55" (da aggiornare solo i blocchi scritti a mano copiando `only-text`).
+
+### M56 – Blocchi di default del boilerplate 🟠 L
+*Fonte: richiesta dell'utente (2026-11-30)*
+- **Problema:** clonato il boilerplate, l'editor offre un solo blocco del tema (`only-text`). Ogni progetto rifà da zero gli stessi blocchi di base (hero, testo e immagine, card, FAQ, …), e il wizard genera un markup di partenza, non un layout pronto.
+- **Soluzione**
+  - Otto blocchi generati con `npm run make:block` (non interattivo), quindi coerenti con le convenzioni: `hero` (Hero, `heroes`), `text-image` (Testo e immagine), `cards` (Card) e `gallery` (Galleria) in `static-content`, `cta` (Call to action) e `faq` (FAQ) in `commons`, `divider` (Separatore, `dividers`), `carousel` (Carosello, `carousels`). Slug in inglese, titoli ed etichette in italiano, icone Phosphor fill. Niente Contenuti dinamici per ora.
+  - Template di modulo rifiniti a mano: layout responsive in Tailwind con `<x-block.section>`, `<x-ui.title>`, `<x-ui.image>` e `<x-ui.button>`; i select sono varianti reali (Hero `layout` laterale/sfondo, `image_position` sinistra/destra, Separatore `style` linea/spazio). I titoli delle voci usano `next_heading`, o `title_tag` se il blocco non ha un titolo. Le view restano lo schema di `BlockFields::read()` più l'`@include`.
+  - Hero: campo `layout` aggiunto su richiesta (laterale con l'immagine in colonna, sotto su mobile; sfondo con l'immagine decorativa a tutta sezione, overlay scuro e testo sempre bianco, che ignora il colore del testo delle Impostazioni blocco; senza immagine vale laterale; le spaziature sono solo quelle delle Impostazioni blocco). `title_formatting` ha `h1` come default, perché l'Hero apre la pagina.
+  - FAQ con `<details>`/`<summary>` nativi, senza JS. Separatore senza titolo, con le sole spaziature delle Impostazioni blocco.
+  - Carosello con Swiper (`devDependencies`): `view.js` con i soli moduli Navigation, Pagination e A11y, un'istanza per ogni `[data-block="carousel"]`, pulsanti di `<x-content.carousel-navigation tone="solid">` (nuova prop `tone`, contrasto 3:1 su sfondo chiaro), niente autoplay, `prefers-reduced-motion` rispettato. Niente modulo Keyboard (blocca PageUp/PageDown in tutta la pagina): le frecce ←/→ funzionano solo con il focus nella sezione. I messaggi A11y sono stringhe del tema (`data-messages`); `style.css` importa il CSS minimo di Swiper nel layer `components`, così le utility Tailwind lo sovrascrivono. Gli asset si caricano solo nelle pagine con il blocco (`BlockAssets`).
+  - Repeater con etichette specifiche (Aggiungi pulsante, card, domanda, slide). Nella checklist del nuovo blocco: niente `>` negli attributi dei template di modulo (`wptexturize` gira dopo il render dei blocchi).
+  - Traduzioni `en_US` di tutte le nuove stringhe; documentazione in CONVENTIONS ("Blocchi di default") e nel README del tema: i blocchi sono un punto di partenza da adattare o eliminare per progetto.
 
 ## Già a posto (verificato)
 - I salt vengono da env.

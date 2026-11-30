@@ -6,6 +6,8 @@ Tema starter WordPress basato su [Sage](https://roots.io/sage/) 11 di [Roots](ht
 
 Questo README riguarda lo **sviluppo del tema**. Il setup del progetto (Herd, credenziali ACF Pro, `.env`, ambienti, CI, deploy) è nel [README del progetto](../../../../README.md); le convenzioni di codice (blocchi, i18n, PHP, escaping, componenti, styleguide, rinomina del tema) e la **checklist per un nuovo blocco** (che parte da `npm run make:block`) sono in [CONVENTIONS.md](CONVENTIONS.md).
 
+Il tema parte con nove blocchi ACF già registrati (`only-text` e i [blocchi di default](CONVENTIONS.md#blocchi-di-default): Hero, Testo e immagine, Card, Galleria, Call to action, FAQ, Separatore, Carosello con [Swiper](https://swiperjs.com)): sono un punto di partenza, da adattare o eliminare in ogni progetto.
+
 Tutti i comandi seguenti si eseguono da questa cartella (`web/app/themes/sage`), salvo dove indicato.
 
 - [Versione di Node](#versione-di-node)

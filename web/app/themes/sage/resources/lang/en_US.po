@@ -64,7 +64,7 @@ msgid "Separatori"
 msgstr "Dividers"
 
 #: app/Navigation/Breadcrumbs.php:107
-#: resources/views/styleguide.blade.php:44
+#: resources/views/styleguide.blade.php:55
 msgid "Home"
 msgstr "Home"
 
@@ -147,19 +147,19 @@ msgstr "Primary"
 msgid "Piè di pagina"
 msgstr "Footer"
 
-#: app/svg.php:106
+#: app/svg.php:371
 msgid "I file SVG compressi (.svgz) non sono consentiti."
 msgstr "Compressed SVG files (.svgz) are not allowed."
 
-#: app/svg.php:118
+#: app/svg.php:386
 msgid "Il contenuto SVG è consentito solo nei file con estensione .svg."
 msgstr "SVG content is only allowed in files with the .svg extension."
 
-#: app/svg.php:124
+#: app/svg.php:392
 msgid "Non hai i permessi per caricare file SVG."
 msgstr "Sorry, you are not allowed to upload SVG files."
 
-#: app/svg.php:193
+#: app/svg.php:433
 msgid "I file SVG devono essere caricati dalla libreria media."
 msgstr "SVG files must be uploaded through the media library."
 
@@ -267,53 +267,53 @@ msgstr "Margin size"
 msgid "Colore testi"
 msgstr "Text color"
 
-#. translators: ACF "Blocco: Solo testo", title (etichetta)
+#. translators: ACF "Blocco: Solo testo", title (etichetta); ACF "Blocco: Testo e immagine", title (etichetta); ACF "Blocco: Card", title (etichetta); ACF "Blocco: Card", cards › title (etichetta); ACF "Blocco: Galleria", title (etichetta); ACF "Blocco: Call to action", title (etichetta); ACF "Blocco: FAQ", title (etichetta); ACF "Blocco: Carosello", title (etichetta); ACF "Blocco: Carosello", slides › title (etichetta); ACF "Blocco: Hero", title (etichetta)
 #: resources/lang/acf-json.php:47
-#: resources/views/styleguide.blade.php:201
+#: resources/views/styleguide.blade.php:212
 msgid "Titolo"
 msgstr "Title"
 
-#. translators: ACF "Blocco: Solo testo", title_formatting (etichetta)
+#. translators: ACF "Blocco: Solo testo", title_formatting (etichetta); ACF "Blocco: Testo e immagine", title_formatting (etichetta); ACF "Blocco: Card", title_formatting (etichetta); ACF "Blocco: Galleria", title_formatting (etichetta); ACF "Blocco: Call to action", title_formatting (etichetta); ACF "Blocco: FAQ", title_formatting (etichetta); ACF "Blocco: Carosello", title_formatting (etichetta); ACF "Blocco: Hero", title_formatting (etichetta)
 #: resources/lang/acf-json.php:49
 msgid "Formattazione"
 msgstr "Formatting"
 
-#. translators: ACF "Blocco: Solo testo", title_formatting (istruzioni)
+#. translators: ACF "Blocco: Solo testo", title_formatting (istruzioni); ACF "Blocco: Testo e immagine", title_formatting (istruzioni); ACF "Blocco: Card", title_formatting (istruzioni); ACF "Blocco: Galleria", title_formatting (istruzioni); ACF "Blocco: Call to action", title_formatting (istruzioni); ACF "Blocco: FAQ", title_formatting (istruzioni); ACF "Blocco: Carosello", title_formatting (istruzioni); ACF "Blocco: Hero", title_formatting (istruzioni)
 #: resources/lang/acf-json.php:51
 msgid "Nella pagina deve essere presente solamente un H1 per fini SEO."
 msgstr "For SEO purposes, the page must contain only one H1."
 
-#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "h1")
+#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "h1"); ACF "Blocco: Testo e immagine", title_formatting (scelta "h1"); ACF "Blocco: Card", title_formatting (scelta "h1"); ACF "Blocco: Galleria", title_formatting (scelta "h1"); ACF "Blocco: Call to action", title_formatting (scelta "h1"); ACF "Blocco: FAQ", title_formatting (scelta "h1"); ACF "Blocco: Carosello", title_formatting (scelta "h1"); ACF "Blocco: Hero", title_formatting (scelta "h1")
 #: resources/lang/acf-json.php:53
 msgid "H1"
 msgstr "H1"
 
-#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "h2")
+#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "h2"); ACF "Blocco: Testo e immagine", title_formatting (scelta "h2"); ACF "Blocco: Card", title_formatting (scelta "h2"); ACF "Blocco: Galleria", title_formatting (scelta "h2"); ACF "Blocco: Call to action", title_formatting (scelta "h2"); ACF "Blocco: FAQ", title_formatting (scelta "h2"); ACF "Blocco: Carosello", title_formatting (scelta "h2"); ACF "Blocco: Hero", title_formatting (scelta "h2")
 #: resources/lang/acf-json.php:55
 msgid "H2"
 msgstr "H2"
 
-#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "h3")
+#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "h3"); ACF "Blocco: Testo e immagine", title_formatting (scelta "h3"); ACF "Blocco: Card", title_formatting (scelta "h3"); ACF "Blocco: Galleria", title_formatting (scelta "h3"); ACF "Blocco: Call to action", title_formatting (scelta "h3"); ACF "Blocco: FAQ", title_formatting (scelta "h3"); ACF "Blocco: Carosello", title_formatting (scelta "h3"); ACF "Blocco: Hero", title_formatting (scelta "h3")
 #: resources/lang/acf-json.php:57
 msgid "H3"
 msgstr "H3"
 
-#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "h4")
+#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "h4"); ACF "Blocco: Testo e immagine", title_formatting (scelta "h4"); ACF "Blocco: Card", title_formatting (scelta "h4"); ACF "Blocco: Galleria", title_formatting (scelta "h4"); ACF "Blocco: Call to action", title_formatting (scelta "h4"); ACF "Blocco: FAQ", title_formatting (scelta "h4"); ACF "Blocco: Carosello", title_formatting (scelta "h4"); ACF "Blocco: Hero", title_formatting (scelta "h4")
 #: resources/lang/acf-json.php:59
 msgid "H4"
 msgstr "H4"
 
-#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "h5")
+#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "h5"); ACF "Blocco: Testo e immagine", title_formatting (scelta "h5"); ACF "Blocco: Card", title_formatting (scelta "h5"); ACF "Blocco: Galleria", title_formatting (scelta "h5"); ACF "Blocco: Call to action", title_formatting (scelta "h5"); ACF "Blocco: FAQ", title_formatting (scelta "h5"); ACF "Blocco: Carosello", title_formatting (scelta "h5"); ACF "Blocco: Hero", title_formatting (scelta "h5")
 #: resources/lang/acf-json.php:61
 msgid "H5"
 msgstr "H5"
 
-#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "h6")
+#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "h6"); ACF "Blocco: Testo e immagine", title_formatting (scelta "h6"); ACF "Blocco: Card", title_formatting (scelta "h6"); ACF "Blocco: Galleria", title_formatting (scelta "h6"); ACF "Blocco: Call to action", title_formatting (scelta "h6"); ACF "Blocco: FAQ", title_formatting (scelta "h6"); ACF "Blocco: Carosello", title_formatting (scelta "h6"); ACF "Blocco: Hero", title_formatting (scelta "h6")
 #: resources/lang/acf-json.php:63
 msgid "H6"
 msgstr "H6"
 
-#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "p")
+#. translators: ACF "Blocco: Solo testo", title_formatting (scelta "p"); ACF "Blocco: Testo e immagine", title_formatting (scelta "p"); ACF "Blocco: Testo e immagine", text (etichetta); ACF "Blocco: Card", title_formatting (scelta "p"); ACF "Blocco: Card", cards › text (etichetta); ACF "Blocco: Galleria", title_formatting (scelta "p"); ACF "Blocco: Call to action", title_formatting (scelta "p"); ACF "Blocco: Call to action", text (etichetta); ACF "Blocco: FAQ", title_formatting (scelta "p"); ACF "Blocco: Carosello", title_formatting (scelta "p"); ACF "Blocco: Carosello", slides › text (etichetta); ACF "Blocco: Hero", title_formatting (scelta "p"); ACF "Blocco: Hero", text (etichetta)
 #: resources/lang/acf-json.php:65
 msgid "Testo"
 msgstr "Text"
@@ -323,17 +323,17 @@ msgstr "Text"
 msgid "Contenuto"
 msgstr "Content"
 
-#. translators: ACF "Blocco: Solo testo", buttons (etichetta)
+#. translators: ACF "Blocco: Solo testo", buttons (etichetta); ACF "Blocco: Testo e immagine", buttons (etichetta); ACF "Blocco: Hero", buttons (etichetta)
 #: resources/lang/acf-json.php:69
 msgid "Pulsanti"
 msgstr "Buttons"
 
-#. translators: ACF "Blocco: Solo testo", buttons (etichetta del pulsante)
+#. translators: ACF "Blocco: Solo testo", buttons (etichetta del pulsante); ACF "Blocco: Testo e immagine", buttons (etichetta del pulsante); ACF "Blocco: Hero", buttons (etichetta del pulsante)
 #: resources/lang/acf-json.php:71
 msgid "Aggiungi pulsante"
 msgstr "Add button"
 
-#. translators: ACF "Blocco: Solo testo", buttons › button (etichetta)
+#. translators: ACF "Blocco: Solo testo", buttons › button (etichetta); ACF "Blocco: Testo e immagine", buttons › button (etichetta); ACF "Blocco: Call to action", cta (etichetta); ACF "Blocco: Hero", buttons › button (etichetta)
 #: resources/lang/acf-json.php:73
 msgid "Pulsante"
 msgstr "Button"
@@ -354,11 +354,13 @@ msgstr "Edit Block"
 msgid "Nessun titolo impostato per questa sezione."
 msgstr "No title has been set for this section."
 
-#: resources/views/components/content/carousel-navigation.blade.php:11
+#: resources/views/components/content/carousel-navigation.blade.php:32
+#: resources/views/modules/carousel.blade.php:26
 msgid "Slide precedente"
 msgstr "Previous slide"
 
-#: resources/views/components/content/carousel-navigation.blade.php:19
+#: resources/views/components/content/carousel-navigation.blade.php:39
+#: resources/views/modules/carousel.blade.php:27
 msgid "Slide successiva"
 msgstr "Next slide"
 
@@ -435,11 +437,12 @@ msgid "paragrafo"
 msgstr "paragraph"
 
 #: resources/views/blocks/only-text/block.json
+#: resources/views/blocks/text-image/block.json
 msgctxt "block keyword"
 msgid "testo"
 msgstr "text"
 
-#: app/svg.php:136
+#: app/svg.php:404
 msgid "Non è stato possibile ripulire questo file SVG, che è stato quindi rifiutato."
 msgstr "This SVG file could not be sanitized and was rejected."
 
@@ -486,201 +489,201 @@ msgstr "Spacing and colors"
 msgid "Blocco: Solo testo"
 msgstr "Block: Text only"
 
-#: app/Styleguide.php:246
-#: resources/views/styleguide.blade.php:56
+#: app/Styleguide.php:250
+#: resources/views/styleguide.blade.php:67
 msgid "Styleguide"
 msgstr "Styleguide"
 
-#: resources/views/styleguide.blade.php:19
-#: resources/views/styleguide.blade.php:72
-#: resources/views/styleguide.blade.php:300
+#: resources/views/styleguide.blade.php:21
+#: resources/views/styleguide.blade.php:83
+#: resources/views/styleguide.blade.php:311
 msgid "Colori"
 msgstr "Colors"
 
-#: resources/views/styleguide.blade.php:20
-#: resources/views/styleguide.blade.php:112
+#: resources/views/styleguide.blade.php:22
+#: resources/views/styleguide.blade.php:123
 msgid "Tipografia"
 msgstr "Typography"
 
-#: resources/views/styleguide.blade.php:21
-#: resources/views/styleguide.blade.php:146
+#: resources/views/styleguide.blade.php:23
+#: resources/views/styleguide.blade.php:157
 msgid "Titoli"
 msgstr "Headings"
 
-#: resources/views/styleguide.blade.php:22
-#: resources/views/styleguide.blade.php:162
+#: resources/views/styleguide.blade.php:24
+#: resources/views/styleguide.blade.php:173
 msgid "Link e focus"
 msgstr "Links and focus"
 
-#: resources/views/styleguide.blade.php:34
+#: resources/views/styleguide.blade.php:37
 msgid "Testo di esempio per la styleguide del tema."
 msgstr "Sample text for the theme styleguide."
 
-#: resources/views/styleguide.blade.php:45
+#: resources/views/styleguide.blade.php:56
 msgid "Sezione"
 msgstr "Section"
 
-#: resources/views/styleguide.blade.php:46
+#: resources/views/styleguide.blade.php:57
 msgid "Pagina corrente"
 msgstr "Current page"
 
-#: resources/views/styleguide.blade.php:58
+#: resources/views/styleguide.blade.php:69
 msgid "Token e componenti del tema. Pagina disponibile solo in sviluppo (WP_ENV development), esclusa dai motori di ricerca."
 msgstr "Theme tokens and components. Page available only in development (WP_ENV development), excluded from search engines."
 
-#: resources/views/styleguide.blade.php:61
+#: resources/views/styleguide.blade.php:72
 msgid "Sezioni della styleguide"
 msgstr "Styleguide sections"
 
-#: resources/views/styleguide.blade.php:36
+#: resources/views/styleguide.blade.php:47
 msgid "Token non disponibili: esegui npm run build per generare public/build/assets/theme.json."
 msgstr "Tokens not available: run npm run build to generate public/build/assets/theme.json."
 
-#: resources/views/styleguide.blade.php:115
+#: resources/views/styleguide.blade.php:126
 msgid "Famiglie"
 msgstr "Families"
 
-#: resources/views/styleguide.blade.php:126
-#: resources/views/styleguide.blade.php:288
+#: resources/views/styleguide.blade.php:137
+#: resources/views/styleguide.blade.php:299
 msgid "Dimensioni"
 msgstr "Sizes"
 
-#: resources/views/styleguide.blade.php:152
+#: resources/views/styleguide.blade.php:163
 msgid "Titolo h1"
 msgstr "Heading h1"
 
-#: resources/views/styleguide.blade.php:153
+#: resources/views/styleguide.blade.php:164
 msgid "Titolo h2"
 msgstr "Heading h2"
 
-#: resources/views/styleguide.blade.php:154
+#: resources/views/styleguide.blade.php:165
 msgid "Titolo h3"
 msgstr "Heading h3"
 
-#: resources/views/styleguide.blade.php:155
+#: resources/views/styleguide.blade.php:166
 msgid "Titolo h4"
 msgstr "Heading h4"
 
-#: resources/views/styleguide.blade.php:156
+#: resources/views/styleguide.blade.php:167
 msgid "Titolo h5"
 msgstr "Heading h5"
 
-#: resources/views/styleguide.blade.php:157
+#: resources/views/styleguide.blade.php:168
 msgid "Titolo h6"
 msgstr "Heading h6"
 
-#: resources/views/styleguide.blade.php:163
+#: resources/views/styleguide.blade.php:174
 msgid "Premi Tab per vedere il focus visibile su link e pulsanti."
 msgstr "Press Tab to see the visible focus on links and buttons."
 
-#: resources/views/styleguide.blade.php:182
+#: resources/views/styleguide.blade.php:193
 msgid "Primario"
 msgstr "Primary"
 
-#: resources/views/styleguide.blade.php:183
-#: resources/views/styleguide.blade.php:191
+#: resources/views/styleguide.blade.php:194
+#: resources/views/styleguide.blade.php:202
 msgid "Secondario"
 msgstr "Secondary"
 
-#: resources/views/styleguide.blade.php:184
+#: resources/views/styleguide.blade.php:195
 msgid "Nero"
 msgstr "Black"
 
-#: resources/views/styleguide.blade.php:185
+#: resources/views/styleguide.blade.php:196
 msgid "Nuova scheda"
 msgstr "New tab"
 
-#: resources/views/styleguide.blade.php:186
-#: resources/views/styleguide.blade.php:192
+#: resources/views/styleguide.blade.php:197
+#: resources/views/styleguide.blade.php:203
 msgid "Disabilitato"
 msgstr "Disabled"
 
-#: resources/views/styleguide.blade.php:190
+#: resources/views/styleguide.blade.php:201
 msgid "Bianco"
 msgstr "White"
 
-#: resources/views/styleguide.blade.php:208
+#: resources/views/styleguide.blade.php:219
 msgid "Informazione (default)."
 msgstr "Information (default)."
 
-#: resources/views/styleguide.blade.php:209
+#: resources/views/styleguide.blade.php:220
 msgid "Operazione completata."
 msgstr "Operation completed."
 
-#: resources/views/styleguide.blade.php:210
+#: resources/views/styleguide.blade.php:221
 msgid "Attenzione: controlla i dati."
 msgstr "Caution: check the data."
 
-#: resources/views/styleguide.blade.php:211
+#: resources/views/styleguide.blade.php:222
 msgid "Errore: operazione non riuscita."
 msgstr "Error: operation failed."
 
-#: resources/views/styleguide.blade.php:224
+#: resources/views/styleguide.blade.php:235
 msgid "Senza immagine: fallback del tema."
 msgstr "No image: theme fallback."
 
-#: resources/views/styleguide.blade.php:165
+#: resources/views/styleguide.blade.php:176
 msgid "Link di esempio nel testo"
 msgstr "Sample link in the text"
 
-#: resources/views/styleguide.blade.php:39
+#: resources/views/styleguide.blade.php:50
 msgid "Su bianco"
 msgstr "On white"
 
-#: resources/views/styleguide.blade.php:40
+#: resources/views/styleguide.blade.php:51
 msgid "Su nero"
 msgstr "On black"
 
-#: resources/views/styleguide.blade.php:74
+#: resources/views/styleguide.blade.php:85
 msgid "Rapporto di contrasto WCAG 2.2 di ogni colore con bianco e nero. Testo normale: AA da 4.5:1, AAA da 7:1; testo grande (da 24px, o 18.66px in grassetto): AA da 3:1, AAA da 4.5:1. I colori oklch sono convertiti in sRGB."
 msgstr "WCAG 2.2 contrast ratio of each color with white and black. Normal text: AA from 4.5:1, AAA from 7:1; large text (from 24px, or 18.66px bold): AA from 3:1, AAA from 4.5:1. oklch colors are converted to sRGB."
 
-#: resources/views/styleguide.blade.php:91
+#: resources/views/styleguide.blade.php:102
 msgid "normale"
 msgstr "normal"
 
-#: resources/views/styleguide.blade.php:91
-#: resources/views/styleguide.blade.php:92
+#: resources/views/styleguide.blade.php:102
+#: resources/views/styleguide.blade.php:103
 msgid "no"
 msgstr "no"
 
-#: resources/views/styleguide.blade.php:92
+#: resources/views/styleguide.blade.php:103
 msgid "grande"
 msgstr "large"
 
-#: resources/views/styleguide.blade.php:98
+#: resources/views/styleguide.blade.php:109
 msgid "Contrasto"
 msgstr "Contrast"
 
-#: resources/views/styleguide.blade.php:99
+#: resources/views/styleguide.blade.php:110
 msgid "formato colore non supportato"
 msgstr "unsupported color format"
 
-#: resources/views/styleguide.blade.php:128
+#: resources/views/styleguide.blade.php:139
 msgid "Alcune dimensioni possono avere lo stesso valore (es. sm e small, 0.875rem): small è il token del tema, sm il default di Tailwind."
 msgstr "Some sizes can share the same value (e.g. sm and small, 0.875rem): small is the theme token, sm the Tailwind default."
 
-#: resources/views/styleguide.blade.php:148
+#: resources/views/styleguide.blade.php:159
 msgid "Elementi h1–h6 senza classi, come li stampa il contenuto. Sono esempi con role=\"presentation\": non fanno parte della struttura dei titoli della pagina."
 msgstr "h1–h6 elements without classes, as the content prints them. They are examples with role=\"presentation\": they are not part of the heading structure of the page."
 
-#: resources/views/styleguide.blade.php:168
+#: resources/views/styleguide.blade.php:179
 msgid "Link visitato (questa pagina)"
 msgstr "Visited link (this page)"
 
-#: resources/views/styleguide.blade.php:169
+#: resources/views/styleguide.blade.php:180
 msgid "– il tema non definisce uno stile :visited."
 msgstr "– the theme defines no :visited style."
 
-#: resources/views/styleguide.blade.php:172
+#: resources/views/styleguide.blade.php:183
 msgid "Link con no-underline"
 msgstr "Link with no-underline"
 
-#: resources/views/styleguide.blade.php:174
+#: resources/views/styleguide.blade.php:185
 msgid "– la sottolineatura è nel layer base: senza, il link va distinto in altro modo (WCAG 1.4.1)."
 msgstr "– the underline is in the base layer: without it, the link must be told apart in another way (WCAG 1.4.1)."
 
-#: resources/views/styleguide.blade.php:213
+#: resources/views/styleguide.blade.php:224
 msgid "role=\"status\" è il default. role=\"alert\" (live region assertiva) va passato solo per messaggi inseriti dinamicamente:"
 msgstr "role=\"status\" is the default. role=\"alert\" (assertive live region) should only be passed for dynamically inserted messages:"
 
@@ -716,26 +719,400 @@ msgstr "Invalid icon weight \"%1$s\": use %2$s."
 msgid "Icona Phosphor \"%1$s\" (%2$s) inesistente."
 msgstr "Phosphor icon \"%1$s\" (%2$s) does not exist."
 
-#: resources/views/styleguide.blade.php:232
+#: resources/views/styleguide.blade.php:243
 msgid "Icone Phosphor come SVG inline: decorative di default (aria-hidden), dimensione 1em e colore currentColor. Entrano nel tema solo le icone usate (resources/icons/phosphor.php)."
 msgstr "Phosphor icons as inline SVG: decorative by default (aria-hidden), 1em in size and currentColor. Only the icons in use are included in the theme (resources/icons/phosphor.php)."
 
-#: resources/views/styleguide.blade.php:236
+#: resources/views/styleguide.blade.php:247
 msgid "Pesi"
 msgstr "Weights"
 
-#: resources/views/styleguide.blade.php:297
+#: resources/views/styleguide.blade.php:308
 msgid "Senza classi l'icona è alta 1em e segue il testo"
 msgstr "Without classes the icon is 1em tall and follows the text"
 
-#: resources/views/styleguide.blade.php:309
+#: resources/views/styleguide.blade.php:320
 msgid "Con etichetta e nei pulsanti"
 msgstr "With a label and in buttons"
 
-#: resources/views/styleguide.blade.php:313
+#: resources/views/styleguide.blade.php:324
 msgid "Avanti"
 msgstr "Next"
 
-#: resources/views/styleguide.blade.php:319
+#: resources/views/styleguide.blade.php:330
 msgid "Con label l'icona diventa role=\"img\" con aria-label e <title>; senza, è decorativa e il nome accessibile va dato al testo vicino o all'elemento che la contiene."
 msgstr "With a label the icon becomes role=\"img\" with aria-label and <title>; without one it is decorative and the accessible name must come from the nearby text or the containing element."
+
+#. translators: ACF "Blocco: Testo e immagine" (titolo del field group, group_6b0d9512060d3.json)
+#: resources/lang/acf-json.php:75
+msgid "Blocco: Testo e immagine"
+msgstr "Block: Text and image"
+
+#. translators: ACF "Blocco: Testo e immagine", image (etichetta); ACF "Blocco: Card", cards › image (etichetta); ACF "Blocco: Carosello", slides › image (etichetta); ACF "Blocco: Hero", image (etichetta)
+#: resources/lang/acf-json.php:77
+msgid "Immagine"
+msgstr "Image"
+
+#. translators: ACF "Blocco: Testo e immagine", image_position (etichetta)
+#: resources/lang/acf-json.php:79
+msgid "Posizione immagine"
+msgstr "Image position"
+
+#. translators: ACF "Blocco: Testo e immagine", image_position (scelta "sinistra")
+#: resources/lang/acf-json.php:81
+msgid "Sinistra"
+msgstr "Left"
+
+#. translators: ACF "Blocco: Testo e immagine", image_position (scelta "destra")
+#: resources/lang/acf-json.php:83
+msgid "Destra"
+msgstr "Right"
+
+#. translators: ACF "Blocco: Card" (titolo del field group, group_6b0d9512925f8.json)
+#: resources/lang/acf-json.php:85
+msgid "Blocco: Card"
+msgstr "Block: Cards"
+
+#. translators: ACF "Blocco: Card", intro (etichetta)
+#: resources/lang/acf-json.php:87
+msgid "Introduzione"
+msgstr "Introduction"
+
+#. translators: ACF "Blocco: Card", cards (etichetta)
+#: resources/lang/acf-json.php:89
+msgid "Card"
+msgstr "Cards"
+
+#. translators: ACF "Blocco: Card", cards › link (etichetta); ACF "Blocco: Carosello", slides › link (etichetta)
+#: resources/lang/acf-json.php:93
+msgid "Link"
+msgstr "Link"
+
+#. translators: ACF "Blocco: Galleria" (titolo del field group, group_6b0d951385696.json)
+#: resources/lang/acf-json.php:95
+msgid "Blocco: Galleria"
+msgstr "Block: Gallery"
+
+#. translators: ACF "Blocco: Galleria", images (etichetta)
+#: resources/lang/acf-json.php:97
+msgid "Immagini"
+msgstr "Images"
+
+#. translators: ACF "Blocco: Call to action" (titolo del field group, group_6b0d95148da73.json)
+#: resources/lang/acf-json.php:99
+msgid "Blocco: Call to action"
+msgstr "Block: Call to action"
+
+#. translators: ACF "Blocco: FAQ" (titolo del field group, group_6b0d9514b00cd.json)
+#: resources/lang/acf-json.php:101
+msgid "Blocco: FAQ"
+msgstr "Block: FAQ"
+
+#. translators: ACF "Blocco: FAQ", questions (etichetta)
+#: resources/lang/acf-json.php:103
+msgid "Domande"
+msgstr "Questions"
+
+#. translators: ACF "Blocco: FAQ", questions › question (etichetta)
+#: resources/lang/acf-json.php:107
+msgid "Domanda"
+msgstr "Question"
+
+#. translators: ACF "Blocco: FAQ", questions › answer (etichetta)
+#: resources/lang/acf-json.php:109
+msgid "Risposta"
+msgstr "Answer"
+
+#. translators: ACF "Blocco: Separatore" (titolo del field group, group_6b0d951518116.json)
+#: resources/lang/acf-json.php:111
+msgid "Blocco: Separatore"
+msgstr "Block: Divider"
+
+#. translators: ACF "Blocco: Separatore", style (etichetta)
+#: resources/lang/acf-json.php:113
+msgid "Stile"
+msgstr "Style"
+
+#. translators: ACF "Blocco: Separatore", style (scelta "linea")
+#: resources/lang/acf-json.php:115
+msgid "Linea"
+msgstr "Line"
+
+#. translators: ACF "Blocco: Separatore", style (scelta "spazio")
+#: resources/lang/acf-json.php:117
+msgid "Spazio"
+msgstr "Space"
+
+#. translators: ACF "Blocco: Carosello" (titolo del field group, group_6b0d951665790.json)
+#: resources/lang/acf-json.php:119
+msgid "Blocco: Carosello"
+msgstr "Block: Carousel"
+
+#. translators: ACF "Blocco: Carosello", slides (etichetta)
+#: resources/lang/acf-json.php:121
+msgid "Slide"
+msgstr "Slides"
+
+#. translators: ACF "Blocco: Hero" (titolo del field group, group_6b0d9577d0090.json)
+#: resources/lang/acf-json.php:125
+msgid "Blocco: Hero"
+msgstr "Block: Hero"
+
+#. translators: ACF "Blocco: Hero", layout (etichetta)
+#: resources/lang/acf-json.php:127
+msgid "Layout"
+msgstr "Layout"
+
+#. translators: ACF "Blocco: Hero", layout (scelta "laterale")
+#: resources/lang/acf-json.php:131
+msgid "Laterale"
+msgstr "Side by side"
+
+#. translators: ACF "Blocco: Hero", layout (scelta "sfondo")
+#: resources/lang/acf-json.php:133
+msgid "Sfondo"
+msgstr "Background"
+
+#: resources/views/modules/carousel.blade.php:28
+msgid "Questa è la prima slide"
+msgstr "This is the first slide"
+
+#: resources/views/modules/carousel.blade.php:29
+msgid "Questa è l'ultima slide"
+msgstr "This is the last slide"
+
+#. translators: %1$s: numero della slide.
+#: resources/views/modules/carousel.blade.php:31
+msgid "Vai alla slide %1$s"
+msgstr "Go to slide %1$s"
+
+#: resources/views/modules/carousel.blade.php:34
+msgctxt "ruolo ARIA del blocco"
+msgid "carosello"
+msgstr "carousel"
+
+#: resources/views/modules/carousel.blade.php:35
+msgctxt "ruolo ARIA di una slide"
+msgid "slide"
+msgstr "slide"
+
+#: resources/views/blocks/cards/block.json
+msgctxt "block title"
+msgid "Card"
+msgstr "Cards"
+
+#: resources/views/blocks/cards/block.json
+msgctxt "block description"
+msgid "Griglia di card con immagine, testo e link"
+msgstr "Grid of cards with image, text and link"
+
+#: resources/views/blocks/cards/block.json
+msgctxt "block keyword"
+msgid "card"
+msgstr "card"
+
+#: resources/views/blocks/cards/block.json
+msgctxt "block keyword"
+msgid "griglia"
+msgstr "grid"
+
+#: resources/views/blocks/cards/block.json
+msgctxt "block keyword"
+msgid "elenco"
+msgstr "list"
+
+#: resources/views/blocks/carousel/block.json
+msgctxt "block title"
+msgid "Carosello"
+msgstr "Carousel"
+
+#: resources/views/blocks/carousel/block.json
+msgctxt "block description"
+msgid "Carosello di slide con immagine, titolo, testo e link"
+msgstr "Carousel of slides with image, title, text and link"
+
+#: resources/views/blocks/carousel/block.json
+msgctxt "block keyword"
+msgid "carosello"
+msgstr "carousel"
+
+#: resources/views/blocks/carousel/block.json
+msgctxt "block keyword"
+msgid "slider"
+msgstr "slider"
+
+#: resources/views/blocks/carousel/block.json
+msgctxt "block keyword"
+msgid "slide"
+msgstr "slide"
+
+#: resources/views/blocks/cta/block.json
+msgctxt "block title"
+msgid "Call to action"
+msgstr "Call to action"
+
+#: resources/views/blocks/cta/block.json
+msgctxt "block description"
+msgid "Invito all'azione con titolo, testo e pulsante"
+msgstr "Call to action with title, text and button"
+
+#: resources/views/blocks/cta/block.json
+msgctxt "block keyword"
+msgid "cta"
+msgstr "cta"
+
+#: resources/views/blocks/cta/block.json
+msgctxt "block keyword"
+msgid "invito"
+msgstr "invitation"
+
+#: resources/views/blocks/cta/block.json
+msgctxt "block keyword"
+msgid "pulsante"
+msgstr "button"
+
+#: resources/views/blocks/divider/block.json
+msgctxt "block title"
+msgid "Separatore"
+msgstr "Divider"
+
+#: resources/views/blocks/divider/block.json
+msgctxt "block description"
+msgid "Spazio o linea fra due sezioni"
+msgstr "Space or line between two sections"
+
+#: resources/views/blocks/divider/block.json
+msgctxt "block keyword"
+msgid "separatore"
+msgstr "divider"
+
+#: resources/views/blocks/divider/block.json
+msgctxt "block keyword"
+msgid "spazio"
+msgstr "space"
+
+#: resources/views/blocks/divider/block.json
+msgctxt "block keyword"
+msgid "linea"
+msgstr "line"
+
+#: resources/views/blocks/faq/block.json
+msgctxt "block title"
+msgid "FAQ"
+msgstr "FAQ"
+
+#: resources/views/blocks/faq/block.json
+msgctxt "block description"
+msgid "Domande frequenti con risposte espandibili"
+msgstr "Frequently asked questions with expandable answers"
+
+#: resources/views/blocks/faq/block.json
+msgctxt "block keyword"
+msgid "faq"
+msgstr "faq"
+
+#: resources/views/blocks/faq/block.json
+msgctxt "block keyword"
+msgid "domande"
+msgstr "questions"
+
+#: resources/views/blocks/faq/block.json
+msgctxt "block keyword"
+msgid "risposte"
+msgstr "answers"
+
+#: resources/views/blocks/gallery/block.json
+msgctxt "block title"
+msgid "Galleria"
+msgstr "Gallery"
+
+#: resources/views/blocks/gallery/block.json
+msgctxt "block description"
+msgid "Griglia di immagini"
+msgstr "Image grid"
+
+#: resources/views/blocks/gallery/block.json
+msgctxt "block keyword"
+msgid "galleria"
+msgstr "gallery"
+
+#: resources/views/blocks/gallery/block.json
+msgctxt "block keyword"
+msgid "immagini"
+msgstr "images"
+
+#: resources/views/blocks/gallery/block.json
+msgctxt "block keyword"
+msgid "foto"
+msgstr "photos"
+
+#: resources/views/blocks/hero/block.json
+msgctxt "block title"
+msgid "Hero"
+msgstr "Hero"
+
+#: resources/views/blocks/hero/block.json
+msgctxt "block description"
+msgid "Sezione di apertura con titolo, testo, immagine e pulsanti"
+msgstr "Opening section with title, text, image and buttons"
+
+#: resources/views/blocks/hero/block.json
+msgctxt "block keyword"
+msgid "hero"
+msgstr "hero"
+
+#: resources/views/blocks/hero/block.json
+msgctxt "block keyword"
+msgid "apertura"
+msgstr "opening"
+
+#: resources/views/blocks/hero/block.json
+msgctxt "block keyword"
+msgid "copertina"
+msgstr "cover"
+
+#: resources/views/blocks/text-image/block.json
+msgctxt "block title"
+msgid "Testo e immagine"
+msgstr "Text and image"
+
+#: resources/views/blocks/text-image/block.json
+msgctxt "block description"
+msgid "Testo affiancato a un'immagine, a sinistra o a destra"
+msgstr "Text next to an image, on the left or on the right"
+
+#: resources/views/blocks/text-image/block.json
+msgctxt "block keyword"
+msgid "immagine"
+msgstr "image"
+
+#: resources/views/blocks/text-image/block.json
+msgctxt "block keyword"
+msgid "affiancati"
+msgstr "side by side"
+
+#. translators: ACF "Blocco: Card", cards (etichetta del pulsante)
+#: resources/lang/acf-json.php:91
+msgid "Aggiungi card"
+msgstr "Add card"
+
+#. translators: ACF "Blocco: FAQ", questions (etichetta del pulsante)
+#: resources/lang/acf-json.php:105
+msgid "Aggiungi domanda"
+msgstr "Add question"
+
+#. translators: ACF "Blocco: Carosello", slides (etichetta del pulsante)
+#: resources/lang/acf-json.php:123
+msgid "Aggiungi slide"
+msgstr "Add slide"
+
+#. translators: ACF "Blocco: Hero", layout (istruzioni)
+#: resources/lang/acf-json.php:129
+msgid "Con Sfondo l'immagine è decorativa (senza testo alternativo) e il testo è sempre chiaro: il colore del testo delle Impostazioni blocco viene ignorato."
+msgstr "With Background the image is decorative (no alternative text) and the text is always light: the text color from the Block settings is ignored."
+
+#. translators: 1: numero della slide, 2: numero totale delle slide.
+#: resources/views/modules/carousel.blade.php:33
+msgctxt "etichetta di una slide"
+msgid "%1$s di %2$s"
+msgstr "%1$s of %2$s"

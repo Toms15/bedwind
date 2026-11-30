@@ -331,6 +331,7 @@
     <section id="carousel-navigation" class="flex flex-col gap-6">
       <h2 class="text-2xl font-medium"><code>&lt;x-content.carousel-navigation&gt;</code></h2>
       <x-content.carousel-navigation id="styleguide-carousel" />
+      <x-content.carousel-navigation id="styleguide-carousel-solid" tone="solid" />
     </section>
 
     <section id="placeholder" class="flex flex-col gap-6">

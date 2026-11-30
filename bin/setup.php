@@ -18,6 +18,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require __DIR__ . '/setup/functions.php';
+require __DIR__ . '/setup/Step.php';
 require __DIR__ . '/setup/Runner.php';
 
 try {

@@ -509,15 +509,26 @@ echo "\nRunner (smoke test con binari finti)\n";
  *
  * @param array<string, mixed> $state stato iniziale dei binari finti
  * @param list<string> $tools binari da mettere nel PATH
+ * @param array<string, string> $rename titoli dei passi da rinominare nella copia di Runner.php
  * @return array{dir: string, state: string, bin: string}
  */
-function fixture(array $state = [], bool $auth = true, array $tools = ['composer', 'npm', 'node', 'herd', 'wp']): array
+function fixture(array $state = [], bool $auth = true, array $tools = ['composer', 'npm', 'node', 'herd', 'wp'], array $rename = []): array
 {
     $repo = dirname(__DIR__);
+    $runner = (string) file_get_contents($repo . '/bin/setup/Runner.php');
+
+    // Rinomina solo il titolo passato a new Step(…), non altre occorrenze
+    // della stringa: un confronto sul titolo nel Runner resterebbe com'è.
+    foreach ($rename as $from => $to) {
+        $runner = (string) preg_replace('/(new Step\(\s*)' . preg_quote("'{$from}'", '/') . '/', '${1}' . var_export($to, true), $runner, -1, $count);
+        ok($count === 1, "titolo da rinominare non trovato in Runner.php: {$from}");
+    }
+
     $files = [
         'bin/setup.php' => (string) file_get_contents($repo . '/bin/setup.php'),
         'bin/setup/functions.php' => (string) file_get_contents($repo . '/bin/setup/functions.php'),
-        'bin/setup/Runner.php' => (string) file_get_contents($repo . '/bin/setup/Runner.php'),
+        'bin/setup/Runner.php' => $runner,
+        'bin/setup/Step.php' => (string) file_get_contents($repo . '/bin/setup/Step.php'),
         '.env.example' => (string) file_get_contents($repo . '/.env.example'),
         '.gitignore' => (string) file_get_contents($repo . '/.gitignore'),
         'composer.json' => '{}',
@@ -584,7 +595,26 @@ function fakeState(array $fx): array
     return (array) json_decode((string) file_get_contents($fx['state'] . '/state.json'), true);
 }
 
+/**
+ * Blocco dello stop dopo un passo non riuscito: dalla riga «✖ Passo non
+ * riuscito» alla riga «Risolvi il problema…» esclusa.
+ */
+function stopBlock(string $out): string
+{
+    $start = strpos($out, '✖ Passo non riuscito');
+    $end = strpos($out, 'Risolvi il problema');
+
+    return $start === false || $end === false ? '(nessuno stop)' : substr($out, $start, $end - $start);
+}
+
 $wpFlags = ['--yes', '--name=prova-setup', '--title=Prova', '--admin-email=admin@prova-setup.test'];
+
+// Titoli dei due passi check rinominati nella copia di Runner.php: il
+// comportamento deve dipendere dal tipo del passo, non dal titolo.
+$checkRenames = [
+    'auth.json e .env ignorati da git' => 'Gitignore (titolo rinominato)',
+    'Connessione al database' => 'Database (titolo rinominato)',
+];
 
 test('--help, flag non validi e assenza di terminale', function (): void {
     $fx = fixture();
@@ -678,6 +708,63 @@ test('lingua che fallisce: la ripresa suggerisce --locale e con il flag la compl
     same(0, $code, $out);
     ok(str_contains($out, 'Lingua del sito: fatto'), $out);
     same('it_IT', fakeState($fx)['wplang'] ?? null);
+});
+
+test('tutto già fatto: i passi check stampano ok, gli altri saltato; il dry-run verifica con wp solo i passi WordPress', function () use ($wpFlags, $checkRenames): void {
+    $fx = fixture(['acf' => true], true, rename: $checkRenames);
+    [$code, $out] = runSetup($fx, $wpFlags);
+    same(0, $code, $out);
+
+    // Secondo run: .env e auth.json tenuti, vendor e node_modules allineati,
+    // build presente, sito Herd collegato e sicuro, WordPress installato,
+    // lingua, tema, permalink e ACF già a posto.
+    [$code, $out] = runSetup($fx, ['--yes']);
+    same(0, $code, $out);
+    preg_match_all('/^\[\d+\/\d+\] (.+)…$/mu', $out, $started);
+    same([], $started[1], 'passi avviati invece di saltati o verificati');
+
+    preg_match_all('/^\[(\d+)\/(\d+)\] .+?: (\w+)/mu', $out, $lines, PREG_SET_ORDER);
+    same(15, count($lines), 'righe di stato dei passi');
+
+    foreach ($lines as [$line, $n, $total, $status]) {
+        same('15', $total, $line);
+        same(in_array((int) $n, [3, 10], true) ? 'ok' : 'saltato', $status, $line);
+    }
+
+    // Dry-run: «da verificare con wp» per i passi WordPress (10–15) e solo per quelli.
+    $callsBefore = strlen((string) file_get_contents($fx['state'] . '/calls.log'));
+    [$code, $out] = runSetup($fx, ['--dry-run', '--yes']);
+    same(0, $code, $out);
+    preg_match_all('/^\s+(\d+)\. .+?: (salto \(.*\)|da eseguire|da verificare con wp)$/mu', $out, $plan, PREG_SET_ORDER);
+    same(15, count($plan), 'righe del piano');
+
+    foreach ($plan as [$line, $n, $label]) {
+        ok(((int) $n >= 10) === ($label === 'da verificare con wp'), "passo WordPress riconosciuto male: {$line}");
+    }
+
+    ok(!str_contains(substr((string) file_get_contents($fx['state'] . '/calls.log'), $callsBefore), 'wp '), 'wp eseguito in dry-run');
+});
+
+test('passi check che falliscono: stop con il titolo del passo e il suggerimento, una volta', function () use ($wpFlags, $checkRenames): void {
+    $fx = fixture([], true, rename: $checkRenames);
+    file_put_contents($fx['dir'] . '/.gitignore', "vendor/\n");
+    [$code, $out] = runSetup($fx, $wpFlags);
+    $hint = 'auth.json non risulta in .gitignore: aggiungilo prima di continuare, contiene credenziali.';
+
+    same(1, $code, 'exit del gitignore');
+    same("✖ Passo non riuscito: Gitignore (titolo rinominato).\n{$hint}\n\n", stopBlock($out), 'stop del gitignore');
+    same(1, substr_count($out, $hint), 'suggerimento del gitignore');
+
+    $fx = fixture(['db' => false], true, rename: $checkRenames);
+    [$code, $out] = runSetup($fx, $wpFlags);
+    $hint = "WordPress non raggiunge il database «prova_setup».\n"
+        . "Crea il database (es. con Sequel Ace: nome «prova_setup», codifica utf8mb4), controlla DB_USER, DB_PASSWORD e DB_HOST nel .env, poi rilancia.\n"
+        . 'Per fermarti qui e installare WordPress dopo, rilancia con --skip-wp.';
+
+    same(1, $code, 'exit del database');
+    ok(str_contains($out, "[9/15] HTTPS per prova-setup.test: fatto\n\n✖ Passo non riuscito:"), 'lo stop deve seguire il passo 9');
+    same("✖ Passo non riuscito: Database (titolo rinominato).\n{$hint}\n\n", stopBlock($out), 'stop del database');
+    same(1, substr_count($out, 'WordPress non raggiunge il database'), 'suggerimento del database');
 });
 
 test('.env tenuto: i flag del .env vengono segnalati come ignorati', function (): void {

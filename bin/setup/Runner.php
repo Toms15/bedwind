@@ -397,9 +397,10 @@ final class Runner
     // -----------------------------------------------------------------------
 
     /**
-     * Passi in ordine: [titolo, già fatto?, azione, descrizione per il dry-run].
+     * Passi in ordine. Il Runner decide come eseguirli e mostrarli da kind e
+     * wp, mai dal titolo (vedi Step).
      *
-     * @return list<array{string, callable(): (bool|string), callable(): void, string}>
+     * @return list<Step>
      */
     private function steps(): array
     {
@@ -408,60 +409,61 @@ final class Runner
         $domain = $this->domain;
 
         $steps = [
-            [
+            new Step(
                 'Scrittura del .env',
                 fn() => $this->envAnswers === null ? 'tenuto quello esistente' : false,
                 fn() => $this->writeEnv(),
                 'scrive .env da .env.example (DB_*, WP_ENV, WP_HOME, salt nuovi)' . (is_file($root . '/.env') ? '; il .env attuale viene salvato in .env.backup-…' : ''),
-            ],
-            [
+            ),
+            new Step(
                 'Scrittura di auth.json',
                 fn() => $this->acf === null ? ($this->acfFromComposerAuth ? 'credenziali da COMPOSER_AUTH' : 'tenuto quello esistente') : false,
                 fn() => $this->writeAuth(),
                 'scrive auth.json (permessi 600) con le credenziali ACF Pro',
-            ],
-            [
+            ),
+            new Step(
                 'auth.json e .env ignorati da git',
                 fn() => false,
                 fn() => $this->checkGitignore(),
                 'verifica con git check-ignore',
-            ],
-            [
+                kind: StepKind::Check,
+            ),
+            new Step(
                 'composer install (root)',
                 fn() => composerInstalled($root) ? 'vendor allineato al composer.lock' : false,
                 fn() => $this->exec(composerInstallCommand(), $root),
                 formatCommand(composerInstallCommand()),
-            ],
-            [
+            ),
+            new Step(
                 'composer install (tema)',
                 fn() => composerInstalled($theme) ? 'vendor allineato al composer.lock' : false,
                 fn() => $this->exec(composerInstallCommand(), $theme),
                 'cd web/app/themes/' . THEME . ' && ' . formatCommand(composerInstallCommand()),
-            ],
-            [
+            ),
+            new Step(
                 'npm ci (tema)',
                 fn() => npmInstalled($theme) ? 'node_modules allineato al package-lock.json' : false,
                 fn() => $this->exec(npmCiCommand(), $theme),
                 'cd web/app/themes/' . THEME . ' && ' . formatCommand(npmCiCommand()),
-            ],
-            [
+            ),
+            new Step(
                 'Build del tema',
                 fn() => buildPresent($theme) ? 'public/build presente; npm run build per rifarla' : false,
                 fn() => $this->exec(npmBuildCommand(), $theme),
                 'cd web/app/themes/' . THEME . ' && ' . formatCommand(npmBuildCommand()),
-            ],
-            [
+            ),
+            new Step(
                 "Sito Herd {$domain}.test",
                 fn() => in_array($this->herdState(), ['linked', 'secured'], true) ? 'già collegato' : false,
                 fn() => $this->exec(herdLinkCommand($domain), $root),
                 formatCommand(herdLinkCommand($domain)),
-            ],
-            [
+            ),
+            new Step(
                 "HTTPS per {$domain}.test",
                 fn() => $this->herdState() === 'secured' ? 'certificato già presente' : false,
                 fn() => $this->exec(herdSecureCommand($domain), $root),
                 formatCommand(herdSecureCommand($domain)),
-            ],
+            ),
         ];
 
         if (!empty($this->options['skip_wp'])) {
@@ -470,69 +472,73 @@ final class Runner
 
         return [
             ...$steps,
-            [
+            new Step(
                 'Connessione al database',
                 fn() => false,
                 fn() => $this->checkDatabase(),
                 'wp db check (se fallisce: crea il database e rilancia)',
-            ],
-            [
+                kind: StepKind::Check,
+                wp: true,
+            ),
+            new Step(
                 'Installazione di WordPress',
                 fn() => $this->wpOk(['core', 'is-installed']) ? 'WordPress è già installato' : false,
                 fn() => $this->installWordPress(),
                 'wp core install (titolo, admin, password generata) se wp core is-installed fallisce',
-            ],
-            [
+                wp: true,
+            ),
+            new Step(
                 'Lingua del sito',
                 fn() => $this->languageDone(),
                 fn() => $this->switchLanguage(),
                 'wp language core install + wp site switch-language (it_IT o en_US)',
-            ],
-            [
+                wp: true,
+            ),
+            new Step(
                 'Tema ' . THEME . ' attivo',
                 fn() => $this->wpOk(['theme', 'is-active', THEME]) ? 'già attivo' : false,
                 fn() => $this->wpRun(['theme', 'activate', THEME]),
                 'wp theme activate ' . THEME,
-            ],
-            [
+                wp: true,
+            ),
+            new Step(
                 'Permalink ' . PERMALINK_STRUCTURE,
                 fn() => $this->permalinkDone(),
                 fn() => $this->wpRun(['rewrite', 'structure', PERMALINK_STRUCTURE]),
                 "wp rewrite structure '" . PERMALINK_STRUCTURE . "' (solo se non è impostata una struttura)",
-            ],
-            [
+                wp: true,
+            ),
+            new Step(
                 'ACF Pro attivo',
                 fn() => $this->wpOk(['plugin', 'is-active', ACF_PLUGIN]) ? 'già attivo' : false,
                 fn() => $this->wpRun(['plugin', 'activate', ACF_PLUGIN]),
                 'wp plugin activate ' . ACF_PLUGIN,
-            ],
+                wp: true,
+            ),
         ];
     }
 
     private function printPlan(): void
     {
         $this->section('Passi (dry-run)');
-        $wpPrefix = 'Connessione al database';
-        $wpReached = false;
         $n = 0;
 
-        foreach ($this->steps() as [$title, $done, , $description]) {
+        foreach ($this->steps() as $step) {
             $n++;
-            $wpReached = $wpReached || $title === $wpPrefix;
 
             // In dry-run i passi di WordPress non vengono verificati: wp carica
             // WordPress, che può scrivere nel database. Gli altri controlli
             // leggono solo file e herd links.
             try {
-                $state = $wpReached ? false : $done();
+                $state = $step->wp ? false : ($step->done)();
             } catch (Throwable $e) {
                 $state = false;
                 $this->warn(safeForOutput($e->getMessage()));
             }
 
-            $label = is_string($state) ? $this->paint('2', "salto ({$state})") : $this->paint('33', $wpReached ? 'da verificare con wp' : 'da eseguire');
-            $this->line(sprintf('  %2d. %s: %s', $n, $title, $label));
-            $this->line('      ' . $this->paint('2', $description));
+            $label = is_string($state) ? $this->paint('2', "salto ({$state})") : $this->paint('33', $step->wp ? 'da verificare con wp' : 'da eseguire');
+            $this->line(sprintf('  %2d. %s: %s', $n, $step->title, $label));
+            $this->line('      ' . $this->paint('2', $step->description));
         }
 
         if ($this->envAnswers !== null) {
@@ -554,11 +560,11 @@ final class Runner
         $steps = $this->steps();
         $total = count($steps);
 
-        foreach ($steps as $i => [$title, $done, $action]) {
-            $prefix = sprintf('[%d/%d] %s', $i + 1, $total, $title);
+        foreach ($steps as $i => $step) {
+            $prefix = sprintf('[%d/%d] %s', $i + 1, $total, $step->title);
 
             try {
-                $state = $done();
+                $state = ($step->done)();
 
                 if (is_string($state)) {
                     $this->line($prefix . ': ' . $this->paint('2', "saltato ({$state})"));
@@ -566,19 +572,21 @@ final class Runner
                 }
 
                 // I passi di sola verifica (gitignore, database) non hanno un «già fatto».
-                $check = in_array($title, ['auth.json e .env ignorati da git', 'Connessione al database'], true);
+                $check = $step->kind === StepKind::Check;
 
                 if (!$check) {
                     $this->line($this->paint('1', $prefix . '…'));
                 }
 
-                $action();
+                ($step->run)();
                 $this->line($prefix . ': ' . $this->paint('32', $check ? 'ok' : 'fatto'));
             } catch (SetupAborted $aborted) {
                 throw $aborted;
+            } catch (StepFailed $failed) {
+                $this->stop($step->title, $failed->hint);
             } catch (Throwable $e) {
                 $this->error(safeForOutput($e->getMessage()));
-                $this->stop($title);
+                $this->stop($step->title);
             }
         }
     }
@@ -699,10 +707,7 @@ final class Runner
             }
 
             if (!$ignored) {
-                $this->stop(
-                    'auth.json e .env ignorati da git',
-                    "{$file} non risulta in .gitignore: aggiungilo prima di continuare, contiene credenziali.",
-                );
+                throw new StepFailed("{$file} non risulta in .gitignore: aggiungilo prima di continuare, contiene credenziali.");
             }
         }
 
@@ -758,8 +763,7 @@ final class Runner
         $name = $this->dbName !== '' ? safeForOutput($this->dbName) : '(DB_NAME del .env)';
         $detail = stripPhpNotices($err . "\n" . $out);
 
-        $this->stop(
-            'Connessione al database',
+        throw new StepFailed(
             "WordPress non raggiunge il database «{$name}».\n"
             . ($detail !== '' ? '  ' . safeForOutput(substr($detail, 0, 500)) . "\n" : '')
             . "Crea il database (es. con Sequel Ace: nome «{$name}», codifica utf8mb4), controlla DB_USER, DB_PASSWORD e DB_HOST nel .env, poi rilancia.\n"

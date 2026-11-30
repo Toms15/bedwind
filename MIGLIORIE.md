@@ -67,6 +67,7 @@
 | M54 | ✅ | Sezione di blocco: `BlockSection` e `<x-block.section>`, test di coerenza ACF ↔ classi | Blocchi | 🟠 | M | M52 |
 | M55 | ✅ | `contents` di `data()` solo con la convenzione dei titoli | Blocchi | 🟢 | M | M54 |
 | M56 | ✅ | Blocchi di default del boilerplate (Hero, Testo e immagine, Card, Galleria, CTA, FAQ, Separatore, Carosello con Swiper) | Blocchi | 🟠 | L | M47, M52, M54, M55 |
+| M57 | ✅ | Passi del setup con tipo esplicito (`Step` con `kind` e `wp`, niente decisioni sul titolo) | DX | 🟢 | S | M48 |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 
@@ -622,6 +623,20 @@
   - Carosello con Swiper (`devDependencies`): `view.js` con i soli moduli Navigation, Pagination e A11y, un'istanza per ogni `[data-block="carousel"]`, pulsanti di `<x-content.carousel-navigation tone="solid">` (nuova prop `tone`, contrasto 3:1 su sfondo chiaro), niente autoplay, `prefers-reduced-motion` rispettato. Niente modulo Keyboard (blocca PageUp/PageDown in tutta la pagina): le frecce ←/→ funzionano solo con il focus nella sezione. I messaggi A11y sono stringhe del tema (`data-messages`); `style.css` importa il CSS minimo di Swiper nel layer `components`, così le utility Tailwind lo sovrascrivono. Gli asset si caricano solo nelle pagine con il blocco (`BlockAssets`).
   - Repeater con etichette specifiche (Aggiungi pulsante, card, domanda, slide). Nella checklist del nuovo blocco: niente `>` negli attributi dei template di modulo (`wptexturize` gira dopo il render dei blocchi).
   - Traduzioni `en_US` di tutte le nuove stringhe; documentazione in CONVENTIONS ("Blocchi di default") e nel README del tema: i blocchi sono un punto di partenza da adattare o eliminare per progetto.
+
+### M57 – Passi del setup con tipo esplicito 🟢 S
+*Fonte: architecture review del 2026-11-30, candidato 3 (grilling con l'utente)*
+- **Problema**
+  - `Runner::runSteps()` riconosceva i passi di sola verifica dal titolo italiano (`in_array($title, ['auth.json e .env ignorati da git', 'Connessione al database'])`), e `printPlan()` riconosceva l'inizio dei passi di WordPress da `$title === 'Connessione al database'`.
+  - Rinominando un passo, il comportamento cambiava senza errori: riga «…» d'avvio e «fatto» al posto di «ok», oppure il dry-run che lanciava `wp` sui passi di WordPress (che può scrivere nel database).
+  - I passi erano tuple posizionali `[titolo, done, action, descrizione]`.
+- **Soluzione**
+  - `bin/setup/Step.php`: classe `final readonly Step` (`title`, `done`, `run`, `description`, `kind`, `wp`) ed enum `StepKind` (`Action`, `Check`). Scelto l'enum invece delle costanti stringa: un valore sbagliato è un errore di tipo alla costruzione del passo. Enum e classi readonly sono supportati dalla versione minima del setup (PHP 8.2, in `bin/setup.php` e `composer.json`).
+  - `runSteps()` decide da `kind` (un `Check` non stampa la riga d'avvio e chiude con «ok»), `printPlan()` da `wp` (i passi WordPress sono «da verificare con wp» e il loro `done` non viene chiamato). Nessuna decisione si basa più sul titolo.
+  - `checkGitignore()` e `checkDatabase()` lanciano `StepFailed` (in `Step.php`) con il solo suggerimento; `runSteps()` la cattura e ferma lo script con il titolo del passo. Nel Runner ogni titolo compare una volta sola, in `steps()`; l'output degli errori è invariato.
+  - I predicati `done` con effetti collaterali (`languageDone()`, `locale()`) restano come sono; il contratto è scritto su `Step`: `done` viene chiamato una sola volta per run, nell'ordine dei passi, e mai per i passi `wp` in dry-run.
+  - Smoke test «tutto già fatto» con i binari finti: secondo run con tutto a posto (i due passi `check` stampano «ok», gli altri «saltato», nessuna riga «…») e dry-run («da verificare con wp» per i passi WordPress e solo per quelli, nessuna chiamata a `wp`). Un secondo smoke test fa fallire i due passi `check` (gitignore senza `auth.json`, database irraggiungibile) e confronta il blocco dello stop. La fixture rinomina i titoli dei due passi `check` nella copia di `Runner.php`. Prova di mutazione: reintroducendo il confronto sui titoli in `runSteps()` o in `printPlan()`, o il titolo scritto a mano nelle chiamate a `stop()`, i test falliscono.
+- **Scartato:** ports & adapters con adapter in memoria per i comandi esterni e i prompt. L'orchestrazione è già testata con i binari finti nel PATH, attraverso l'adapter reale (`proc_open`, STDIN, TTY). Il setup è stabile e gira una volta per clone, quindi il costo non è giustificato. Da non riproporre nelle prossime review dell'architettura.
 
 ## Già a posto (verificato)
 - I salt vengono da env.

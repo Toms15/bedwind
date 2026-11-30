@@ -1,6 +1,7 @@
 /**
  * Test di resources/scripts/icons.js (node --test, `npm run test:js`): scansione
- * delle view, allowlist, validazione contro il pacchetto e manifest generato.
+ * delle view, allowlist, validazione contro il pacchetto e manifest generato,
+ * più la parità delle costanti con App\Icons\Phosphor (M58).
  */
 
 import assert from 'node:assert/strict';
@@ -8,7 +9,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
+  DEFAULT_WEIGHT,
+  NAME_PATTERN,
+  WEIGHTS,
   buildIconsManifest,
   collectIcons,
   getIconInner,
@@ -226,5 +231,89 @@ describe('catalogo (per M47)', () => {
     assert.equal(randomIcon({ exclude: [first], random: () => 0 }), second);
     assert.ok(iconExists(randomIcon()));
     assert.equal(randomIcon({ exclude: listIconNames() }), null);
+  });
+});
+
+/**
+ * Parità con App\Icons\Phosphor (M58): WEIGHTS, DEFAULT_WEIGHT e NAME_PATTERN
+ * sono duplicate in JS e in PHP, e questo test le tiene allineate leggendo il
+ * sorgente PHP con delle regex (niente PHP da eseguire).
+ *
+ * Per NAME_PATTERN la parità riguarda il testo del pattern, non la sua
+ * semantica: PCRE e le regex JS non si comportano sempre allo stesso modo con
+ * lo stesso sorgente. Per esempio, in PHP senza il flag D `$` accetta anche un
+ * \n finale ("house\n" passa preg_match), in JS no.
+ */
+describe('parità con App\\Icons\\Phosphor', () => {
+  const phpPath = fileURLToPath(new URL('../../app/Icons/Phosphor.php', import.meta.url));
+  const php = fs.readFileSync(phpPath, 'utf8');
+
+  /**
+   * Valore grezzo (a destra dell'uguale) di `const NOME = …;`, o un errore
+   * esplicito. La regex è ancorata a inizio riga, con i modificatori facoltativi,
+   * così una riga commentata (`// public const …`) non dà match.
+   */
+  const phpConst = (name) => {
+    const match = php.match(
+      new RegExp(
+        `^\\s*(?:(?:public|protected|private|final)\\s+)*const\\s+${name}\\s*=\\s*(.+?);\\s*$`,
+        'm',
+      ),
+    );
+    assert.ok(
+      match,
+      `Costante ${name} non trovata in app/Icons/Phosphor.php nella forma const ${name} = …; su una sola riga, senza commenti in coda: è stata rinominata, spostata o riformattata?`,
+    );
+    return match[1].trim();
+  };
+
+  /** Contenuto di una stringa PHP tra apici singoli, o un errore esplicito. */
+  const phpString = (name, raw) => {
+    const match = raw.match(/^'((?:[^'\\]|\\.)*)'$/);
+    assert.ok(
+      match,
+      `${name} in app/Icons/Phosphor.php non è una stringa tra apici singoli: ${raw}`,
+    );
+    return match[1].replace(/\\(['\\])/g, '$1');
+  };
+
+  test('WEIGHTS: stessi pesi, nello stesso ordine', () => {
+    const raw = phpConst('WEIGHTS');
+    const list = raw.match(/^\[(.*)\]$/s);
+    assert.ok(list, `WEIGHTS in app/Icons/Phosphor.php non è un array letterale: ${raw}`);
+    const weights = list[1]
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .map((item) => phpString('WEIGHTS', item));
+
+    assert.deepEqual(weights, WEIGHTS, 'WEIGHTS diverso tra icons.js e Phosphor.php');
+  });
+
+  test('DEFAULT_WEIGHT: stesso valore', () => {
+    assert.equal(
+      phpString('DEFAULT_WEIGHT', phpConst('DEFAULT_WEIGHT')),
+      DEFAULT_WEIGHT,
+      'DEFAULT_WEIGHT diverso tra icons.js e Phosphor.php',
+    );
+  });
+
+  test('NAME_PATTERN: stesso sorgente e stessi flag', () => {
+    const pattern = phpString('NAME_PATTERN', phpConst('NAME_PATTERN'));
+    const regex = pattern.match(/^\/(.*)\/([a-zA-Z]*)$/s);
+    assert.ok(
+      regex,
+      `NAME_PATTERN in app/Icons/Phosphor.php non ha i delimitatori /…/: ${pattern}`,
+    );
+    const [, source, flags] = regex;
+
+    assert.equal(source, NAME_PATTERN.source, 'NAME_PATTERN diverso tra icons.js e Phosphor.php');
+    const sortFlags = (value) => [...value].sort().join('');
+
+    assert.equal(
+      sortFlags(flags),
+      sortFlags(NAME_PATTERN.flags),
+      'Flag di NAME_PATTERN diversi tra icons.js e Phosphor.php',
+    );
   });
 });

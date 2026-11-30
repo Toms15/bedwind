@@ -41,12 +41,13 @@ export const manifestPath = path.join(iconsDir, 'phosphor.php');
 export const allowlistPath = path.join(iconsDir, 'allowlist.json');
 export const assetsDir = path.join(themeDir, 'node_modules/@phosphor-icons/core/assets');
 
-/** Pesi di Phosphor, nell'ordine del manifest. */
+/** Pesi di Phosphor, nell'ordine del manifest. Allineato a App\Icons\Phosphor::WEIGHTS (verificato da resources/scripts/icons.test.js). */
 export const WEIGHTS = ['thin', 'light', 'regular', 'bold', 'fill', 'duotone'];
 
+/** Peso predefinito. Allineato a App\Icons\Phosphor::DEFAULT_WEIGHT (verificato da resources/scripts/icons.test.js). */
 export const DEFAULT_WEIGHT = 'regular';
 
-/** Slug ammessi: minuscole, cifre e trattini (niente percorsi). Uguale a App\Icons\Phosphor::NAME_PATTERN. */
+/** Slug ammessi: minuscole, cifre e trattini (niente percorsi). Allineato a App\Icons\Phosphor::NAME_PATTERN (verificato da resources/scripts/icons.test.js). */
 export const NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**

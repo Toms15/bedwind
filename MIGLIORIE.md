@@ -68,6 +68,7 @@
 | M55 | ✅ | `contents` di `data()` solo con la convenzione dei titoli | Blocchi | 🟢 | M | M54 |
 | M56 | ✅ | Blocchi di default del boilerplate (Hero, Testo e immagine, Card, Galleria, CTA, FAQ, Separatore, Carosello con Swiper) | Blocchi | 🟠 | L | M47, M52, M54, M55 |
 | M57 | ✅ | Passi del setup con tipo esplicito (`Step` con `kind` e `wp`, niente decisioni sul titolo) | DX | 🟢 | S | M48 |
+| M58 | ✅ | Test di parità delle costanti Phosphor JS ↔ PHP (`WEIGHTS`, `DEFAULT_WEIGHT`, `NAME_PATTERN`) | Qualità | 🟢 | S | – |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 
@@ -637,6 +638,22 @@
   - I predicati `done` con effetti collaterali (`languageDone()`, `locale()`) restano come sono; il contratto è scritto su `Step`: `done` viene chiamato una sola volta per run, nell'ordine dei passi, e mai per i passi `wp` in dry-run.
   - Smoke test «tutto già fatto» con i binari finti: secondo run con tutto a posto (i due passi `check` stampano «ok», gli altri «saltato», nessuna riga «…») e dry-run («da verificare con wp» per i passi WordPress e solo per quelli, nessuna chiamata a `wp`). Un secondo smoke test fa fallire i due passi `check` (gitignore senza `auth.json`, database irraggiungibile) e confronta il blocco dello stop. La fixture rinomina i titoli dei due passi `check` nella copia di `Runner.php`. Prova di mutazione: reintroducendo il confronto sui titoli in `runSteps()` o in `printPlan()`, o il titolo scritto a mano nelle chiamate a `stop()`, i test falliscono.
 - **Scartato:** ports & adapters con adapter in memoria per i comandi esterni e i prompt. L'orchestrazione è già testata con i binari finti nel PATH, attraverso l'adapter reale (`proc_open`, STDIN, TTY). Il setup è stabile e gira una volta per clone, quindi il costo non è giustificato. Da non riproporre nelle prossime review dell'architettura.
+
+### M58 – Test di parità delle costanti Phosphor JS ↔ PHP 🟢 S
+*Fonte: architecture review del 2026-11-30, candidato 5 (grilling con l'utente)*
+- **Problema**
+  - `WEIGHTS`, `DEFAULT_WEIGHT` e `NAME_PATTERN` sono definite due volte: in `resources/scripts/icons.js` (manifest delle icone e wizard dei blocchi) e in `App\Icons\Phosphor` (rendering di `<x-ui.icon>`).
+  - L'allineamento era affidato solo a un commento «Uguale a …». Cambiando una sola delle due copie, il manifest e il rendering divergevano senza errori: un peso accettato dallo script ma rifiutato dal componente, o un nome valido in PHP che lo script non mette nel manifest.
+- **Soluzione**
+  - Test di parità in `resources/scripts/icons.test.js` (`npm run test:js`): legge `app/Icons/Phosphor.php`, estrae le tre costanti con delle regex e le confronta con quelle esportate da `icons.js`. `WEIGHTS`: stessa lista, nello stesso ordine. `DEFAULT_WEIGHT`: stesso valore. `NAME_PATTERN`: il pattern PHP senza i delimitatori `/…/` è uguale a `.source` di quello JS, e i flag coincidono (oggi nessuno, da entrambe le parti).
+  - Se una costante non si trova (rinominata, spostata, scritta su più righe), o non ha la forma attesa (array letterale, stringa tra apici singoli, delimitatori `/…/`), il test fallisce con un messaggio che lo dice, invece di confrontare un valore vuoto.
+  - I commenti «Uguale a …» nei due file diventano «Allineato a … (verificato da resources/scripts/icons.test.js)».
+  - `identifyIcon()` resta com'è.
+  - Prova di mutazione: togliendo un peso, riordinando i pesi, cambiando il default, cambiando il pattern o i flag, rinominando una costante o commentandola (`// public const …` sopra quella vera rinominata) in `Phosphor.php`, il test fallisce ogni volta con un messaggio chiaro.
+- **Scartato**
+  - Fonte unica generata, cioè un file condiviso da cui produrre le costanti JS e PHP: per tre costanti stabili il generatore costerebbe più della duplicazione.
+  - Nome dell'icona nel `block.json`, al posto di `identifyIcon()`: servirebbe una chiave non standard, che WordPress e ACF potrebbero non ignorare in futuro, mentre `identifyIcon()` è di circa 25 righe ed è testata.
+  - Da non riproporre nelle prossime review dell'architettura.
 
 ## Già a posto (verificato)
 - I salt vengono da env.

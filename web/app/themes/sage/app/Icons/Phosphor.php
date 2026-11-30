@@ -36,12 +36,28 @@ namespace App\Icons;
  */
 class Phosphor
 {
-    /** Pesi di Phosphor. */
+    /**
+     * Pesi di Phosphor.
+     *
+     * Allineato a WEIGHTS di resources/scripts/icons.js
+     * (verificato da resources/scripts/icons.test.js).
+     */
     public const WEIGHTS = ['thin', 'light', 'regular', 'bold', 'fill', 'duotone'];
 
+    /**
+     * Peso predefinito.
+     *
+     * Allineato a DEFAULT_WEIGHT di resources/scripts/icons.js
+     * (verificato da resources/scripts/icons.test.js).
+     */
     public const DEFAULT_WEIGHT = 'regular';
 
-    /** Slug ammessi: minuscole, cifre e trattini. Uguale a NAME_PATTERN di resources/scripts/icons.js. */
+    /**
+     * Slug ammessi: minuscole, cifre e trattini.
+     *
+     * Allineato a NAME_PATTERN di resources/scripts/icons.js
+     * (verificato da resources/scripts/icons.test.js).
+     */
     public const NAME_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
 
     /** viewBox comune a tutte le icone Phosphor. */

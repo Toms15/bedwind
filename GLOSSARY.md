@@ -46,6 +46,18 @@ _Avoid_: logo chiaro, logo light, logo bianco
 Il logo che sostituisce il Logo positivo nell'header di una singola pagina; come il positivo, è pensato per sfondi chiari.
 _Avoid_: custom logo, logo personalizzato
 
+**Navigazione principale**:
+Il menu dell'header del sito, salvo quando una pagina ha il proprio.
+_Avoid_: menu primario, primary
+
+**Navigazione mobile**:
+Il menu mostrato su mobile al posto della navigazione principale.
+_Avoid_: menu hamburger, menu mobile
+
+**Link utili**:
+L'elenco di link di servizio del footer.
+_Avoid_: useful links, menu del footer
+
 **Menu della pagina**:
-Il menu che sostituisce quello principale nell'header di una singola pagina.
+Il menu che sostituisce la navigazione principale nell'header di una singola pagina.
 _Avoid_: custom menu, menu personalizzato

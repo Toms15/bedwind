@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-02T15:45:45+00:00\n"
+"POT-Creation-Date: 2026-12-02T16:13:59+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sage\n"
@@ -174,13 +174,21 @@ msgstr ""
 msgid "Navigazione principale"
 msgstr ""
 
-#: app/setup.php:192
+#: app/setup.php:127
+msgid "Navigazione mobile"
+msgstr ""
+
+#: app/setup.php:128
+msgid "Link utili"
+msgstr ""
+
+#: app/setup.php:194
 msgid "Principale"
 msgstr ""
 
 #. translators: ACF "Opzioni del tema" (titolo del field group, group_6b1023833c907.json)
-#: app/setup.php:208
-#: app/setup.php:209
+#: app/setup.php:210
+#: app/setup.php:211
 #: resources/lang/acf-json.php:135
 msgid "Opzioni del tema"
 msgstr ""

@@ -73,6 +73,7 @@
 | M60 | ✅ | Brief riutilizzabili per i subagenti (implementazione e review) in `docs/agents/` | DX | 🟢 | S | – |
 | M61 | ✅ | Opzioni del tema (ACF) con logo positivo e negativo; header e footer li usano, footer a griglia | Tema | 🟠 | M | – |
 | M62 | ✅ | Personalizzazione header per pagina: logo della pagina e menu della pagina (ACF) | Tema | 🟠 | M | M61 |
+| M63 | 🔄 | Posizioni menu Navigazione mobile e Link utili (solo registrazione) | Tema | 🟢 | S | – |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 
@@ -731,6 +732,17 @@
   - Voce "Predefinito" nel select: il campo vuoto basta.
   - Campi anche su articoli e CPT: per ora solo pagine.
   - Header scuro per pagina: il logo della pagina è per sfondi chiari come il positivo.
+
+### M63 – Posizioni menu Navigazione mobile e Link utili 🟢 S
+*Fonte: grilling con l'utente del 2026-12-02*
+- **Problema:** il tema registra solo la posizione `primary_navigation`. Servono quelle per il menu mobile e per i link del footer, da implementare in voci successive.
+- **Soluzione**
+  - **`app/setup.php`**: in `register_nav_menus()` si aggiungono `mobile_navigation` (`__('Navigazione mobile', 'sage')`) e `useful_links` (`__('Link utili', 'sage')`). Gli slug si salvano con le assegnazioni dei menu: rinominarli dopo le fa perdere.
+  - **Traduzioni**: "Mobile Navigation" e "Useful Links" in `en_US.po`, con `.pot`, `.mo` e `.l10n.php` rigenerati.
+  - **CONVENTIONS.md**: una breve nota con le tre posizioni; le due nuove sono registrate ma non ancora usate nelle view.
+  - **GLOSSARY.md**: *Navigazione principale*, *Navigazione mobile* e *Link utili*, già aggiunti durante il grilling.
+  - **Verifica**: controlli del brief e `wp menu location list`. Nessun test unitario, come per gli altri hook di `setup.php`.
+- **Fuori da questa voce**: menu mobile con button e sidebar dedicata, ripiego se la Navigazione mobile è vuota, rapporto con il Menu della pagina, stampa dei Link utili nel footer. View e composer non cambiano.
 
 ## Già a posto (verificato)
 - I salt vengono da env.

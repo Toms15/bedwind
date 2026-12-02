@@ -124,6 +124,8 @@ add_action('after_setup_theme', function () {
      */
     register_nav_menus([
         'primary_navigation' => __('Navigazione principale', 'sage'),
+        'mobile_navigation' => __('Navigazione mobile', 'sage'),
+        'useful_links' => __('Link utili', 'sage'),
     ]);
 
     /**

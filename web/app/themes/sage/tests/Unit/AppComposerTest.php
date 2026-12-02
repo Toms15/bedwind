@@ -166,7 +166,7 @@ describe('Composer App', function () {
         stub_menus([3], primary: 0);
 
         expect((new App)->headerMenu())->toBe(0);
-    })->with(['nessun menu scelto' => [''], 'menu scelto eliminato' => ['9']]);
+    })->with(['nessun menu della pagina' => [''], 'menu della pagina eliminato' => ['9']]);
 
     test("se il menu di primary_navigation non esiste restituisce 0 e l'header non stampa la nav", function () {
         stub_page(['page_menu' => '']);

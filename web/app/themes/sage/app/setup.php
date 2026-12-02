@@ -290,7 +290,7 @@ add_filter('acf/load_field/name=page_menu', function (array $field): array {
  * @return array<string, mixed>
  */
 add_filter('acf/prepare_field_for_export/type=select', function (array $field): array {
-    if ($field['name'] === 'page_menu') {
+    if (($field['name'] ?? '') === 'page_menu') {
         $field['choices'] = [];
     }
 

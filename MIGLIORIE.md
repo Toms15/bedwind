@@ -70,7 +70,7 @@
 | M57 | ✅ | Passi del setup con tipo esplicito (`Step` con `kind` e `wp`, niente decisioni sul titolo) | DX | 🟢 | S | M48 |
 | M58 | ✅ | Test di parità delle costanti Phosphor JS ↔ PHP (`WEIGHTS`, `DEFAULT_WEIGHT`, `NAME_PATTERN`) | Qualità | 🟢 | S | – |
 | M59 | ✅ | Controlli automatici dal retro di M52–M58: `>` negli attributi Blade, `RESERVED_NAMES` ↔ variabili generate, esempio in styleguide per ogni componente | Qualità | 🟠 | S | M52, M54, M56 |
-| M60 | ⬜ | Brief riutilizzabili per i subagenti (implementazione e review) in `docs/agents/` | DX | 🟢 | S | – |
+| M60 | ✅ | Brief riutilizzabili per i subagenti (implementazione e review) in `docs/agents/` | DX | 🟢 | S | – |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 
@@ -674,6 +674,11 @@
 *Fonte: retro del 2026-12-02 sul ciclo M52–M58*
 - **Problema:** l'orchestratore riscrive a mano ogni prompt di implementazione e review (20 in M52–M58): i controlli di base delle review cambiano da una volta all'altra e i prompt su più righe vengono rifiutati da Solo.
 - **Soluzione:** `docs/agents/brief-implementazione.md` e `docs/agents/brief-review.md` con le parti fisse (file da leggere, verifiche complete, niente commit, formato e posizione del report); il prompt di avvio diventa una riga con la voce e i controlli specifici.
+  - Implementazione: quattro passi (leggi, `/tdd` con prova di mutazione, verifiche, report a forma fissa) e giro di correzioni quando il prompt indica un report di review; nessuna eccezione silenziosa nei controlli nuovi.
+  - Review: fotografia con `git status --porcelain` più un'impronta del contenuto (una mutazione lasciata in un file già `M` o `??` non cambia lo status); `mattpocock-skills:code-review` con fixed point `HEAD` sul lavoro non committato; prove su falsi negativi/positivi, casi limite e messaggi, con le classi non pertinenti dichiarate; punti numerati di seguito, così il giro di correzioni li cita per numero.
+  - I report dei giri precedenti passano da un giro all'altro come percorsi; _File toccati_ delimita i file della voce rispetto alle modifiche dell'orchestratore.
+  - Puntatore in `CLAUDE.md` (sezione "Subagent briefs") con il vincolo di Solo sui prompt di una riga.
+  - Collaudato su M60 stesso: la review fatta con il brief nuovo ha trovato due difetti che c'erano già nei prompt scritti a mano di M59 (`/code-review` ambiguo e senza diff sul lavoro non committato, `--porcelain` cieco alle mutazioni rimaste).
 
 ## Già a posto (verificato)
 - I salt vengono da env.

@@ -69,6 +69,8 @@
 | M56 | ✅ | Blocchi di default del boilerplate (Hero, Testo e immagine, Card, Galleria, CTA, FAQ, Separatore, Carosello con Swiper) | Blocchi | 🟠 | L | M47, M52, M54, M55 |
 | M57 | ✅ | Passi del setup con tipo esplicito (`Step` con `kind` e `wp`, niente decisioni sul titolo) | DX | 🟢 | S | M48 |
 | M58 | ✅ | Test di parità delle costanti Phosphor JS ↔ PHP (`WEIGHTS`, `DEFAULT_WEIGHT`, `NAME_PATTERN`) | Qualità | 🟢 | S | – |
+| M59 | ✅ | Controlli automatici dal retro di M52–M58: `>` negli attributi Blade, `RESERVED_NAMES` ↔ variabili generate, esempio in styleguide per ogni componente | Qualità | 🟠 | S | M52, M54, M56 |
+| M60 | ⬜ | Brief riutilizzabili per i subagenti (implementazione e review) in `docs/agents/` | DX | 🟢 | S | – |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 
@@ -654,6 +656,24 @@
   - Fonte unica generata, cioè un file condiviso da cui produrre le costanti JS e PHP: per tre costanti stabili il generatore costerebbe più della duplicazione.
   - Nome dell'icona nel `block.json`, al posto di `identifyIcon()`: servirebbe una chiave non standard, che WordPress e ACF potrebbero non ignorare in futuro, mentre `identifyIcon()` è di circa 25 righe ed è testata.
   - Da non riproporre nelle prossime review dell'architettura.
+
+### M59 – Controlli automatici dal retro di M52–M58 🟠 S
+*Fonte: retro del 2026-12-02 sul ciclo M52–M58*
+- **Problema:** tre regole meccaniche erano affidate alla memoria di chi implementa o rivede, e in questo ciclo sono sfuggite tutte e tre:
+  - un `>` in un attributo (`[&>*+*]:mt-4`) viene rotto da `wptexturize` dopo il render dei blocchi (M56, visto solo in Chrome); la regola è una frase in `CONVENTIONS.md`;
+  - `RESERVED_NAMES` (`resources/scripts/make-block.js`) è una lista scritta a mano che deve coprire le variabili interne di view e modulo generati; la spec di M52 la sbagliava (`item`, `image_id`) e l'ha corretta la review;
+  - ogni componente deve avere un esempio nella styleguide e una riga nella tabella di CONVENTIONS; `<x-block.section>` è arrivato in review senza esempio (M54).
+- **Soluzione:** un test deterministico per ciascuna regola, nelle suite che la CI fa già girare; le frasi di CONVENTIONS rimandano ai test.
+  - `resources/scripts/blade-attributes.test.js`: fallisce se il valore di un attributo HTML di una view contiene `>` (file e riga nel messaggio), e se nel sorgente non commentato compare una variante arbitraria di Tailwind con `>` (`[&>p]:mb-0` anche dentro `@class([...])`, ternari `{{ }}`, `$attributes->class()`, prop con stringa letterale). Nessun falso positivo su `->`, `=>`, confronti in `{{ }}`, `@if`, `:prop="$a > $b"`, commenti, `<script>`/`<style>`. Un PHP senza spazi come `$a[$b>1]` verrebbe segnalato: accettato, perché fallisce in modo evidente.
+  - `make-block.test.js`: view e modulo generati da uno schema con tutti i `FIELD_TYPES` e `SUB_FIELD_TYPES`; ogni `$variabile` dell'output è un campo o sta in `RESERVED_NAMES`.
+  - `resources/scripts/components.test.js`: ogni componente sta in `components/<ruolo>/`, ha un esempio nella styleguide (non dentro commenti o PHP) e una riga nella tabella della sezione Componenti di CONVENTIONS, e ogni riga corrisponde a un componente che esiste.
+  - `resources/scripts/blade-source.js`: mascheramento di commenti e codice Blade condiviso dai due test.
+  - Prova di mutazione per ogni controllo; review con un giro di correzioni (stringhe PHP stampate, componenti fuori cartella, esempi nei commenti).
+
+### M60 – Brief riutilizzabili per i subagenti 🟢 S
+*Fonte: retro del 2026-12-02 sul ciclo M52–M58*
+- **Problema:** l'orchestratore riscrive a mano ogni prompt di implementazione e review (20 in M52–M58): i controlli di base delle review cambiano da una volta all'altra e i prompt su più righe vengono rifiutati da Solo.
+- **Soluzione:** `docs/agents/brief-implementazione.md` e `docs/agents/brief-review.md` con le parti fisse (file da leggere, verifiche complete, niente commit, formato e posizione del report); il prompt di avvio diventa una riga con la voce e i controlli specifici.
 
 ## Già a posto (verificato)
 - I salt vengono da env.

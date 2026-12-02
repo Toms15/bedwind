@@ -26,12 +26,14 @@ import {
   createKeyFactory,
   existingKeys,
   existingSlugs,
+  FIELD_TYPES,
   iconWarning,
   identifyIcon,
   main,
   parseCliArgs,
   parseFieldsSpec,
   readCategories,
+  RESERVED_NAMES,
   themeDir,
   toAcfJson,
   toFieldName,
@@ -971,4 +973,64 @@ describe('parole chiave', () => {
       );
     }
   });
+});
+
+describe('variabili generate e RESERVED_NAMES', () => {
+  // Un campo per ogni tipo di FIELD_TYPES, e un repeater con un sotto-campo per
+  // ogni tipo di SUB_FIELD_TYPES: un tipo nuovo entra nello schema da solo.
+  const subFields = SUB_FIELD_TYPES.map((type) => `Sotto ${type}=sub_${type}:${type}`).join(',');
+  const spec = Object.keys(FIELD_TYPES)
+    .map((type) => {
+      if (type === 'select') {
+        return 'Campo select=campo_select:select(Uno|Due)';
+      }
+
+      if (type === 'repeater') {
+        return `Campo repeater=campo_repeater:repeater[${subFields}]`;
+      }
+
+      return `Campo ${type}=campo_${type}:${type}`;
+    })
+    .concat('Titolo=title:text')
+    .join(',');
+  const block = { slug: 'prova', title: 'Prova', fields: parseFieldsSpec(spec) };
+
+  /** Nomi delle variabili PHP ($nome) in un file generato. */
+  const variables = (source) => [
+    ...new Set([...source.matchAll(/\$([A-Za-z_]\w*)/g)].map((m) => m[1])),
+  ];
+
+  test('lo schema usa tutti i tipi di campo, anche nel repeater', () => {
+    assert.deepEqual(
+      [...new Set(block.fields.map((field) => field.type))].sort(),
+      Object.keys(FIELD_TYPES).sort(),
+    );
+    assert.deepEqual(
+      block.fields.find((field) => field.type === 'repeater').subFields.map((sub) => sub.type),
+      SUB_FIELD_TYPES,
+    );
+    assert.deepEqual(validateFields(block.fields), []);
+  });
+
+  // Ogni variabile di view e modulo è un campo del blocco (le variabili piatte
+  // passate da @include) o un nome riservato: altrimenti un campo con quel nome
+  // la sovrascriverebbe. Nessuna esclusione: anche $block (definita da ACF) e
+  // le variabili dei cicli devono stare in RESERVED_NAMES.
+  for (const [file, generated, source] of [
+    ['view', 'della view generata', buildView(block)],
+    ['modulo', 'del modulo generato', buildModule({ ...block, viewJs: true })],
+  ]) {
+    test(`${file}: ogni $variabile è un campo o in RESERVED_NAMES`, () => {
+      const names = new Set(block.fields.map((field) => field.name));
+      const missing = variables(source).filter(
+        (name) => !names.has(name) && !RESERVED_NAMES.has(name),
+      );
+
+      assert.deepEqual(
+        missing,
+        [],
+        `Variabili ${generated} non riservate: ${missing.map((name) => `$${name}`).join(', ')}. Aggiungile a RESERVED_NAMES (resources/scripts/make-block.js), altrimenti un campo con lo stesso nome le sovrascrive.`,
+      );
+    });
+  }
 });

@@ -179,8 +179,7 @@ L'upload di SVG è consentito solo agli utenti con `edit_others_posts` (filtro `
 ## Header e logo
 
 - Il layout (`layouts/app.blade.php`) ha uno skip link _Vai al contenuto_ verso `<main id="main" tabindex="-1">`, che riceve il focus, e la sidebar, se presente, in un `<aside>` etichettato; l'header mette il menu `primary_navigation` in un `<nav>` con `aria-label`.
-- Il tema attiva `custom-logo` (_Aspetto → Personalizza → Identità del sito_; dimensioni consigliate 240×80, flessibili). L'header (`sections/header.blade.php`) stampa il logo limitato a 80px di altezza; senza logo mostra il nome del sito come link alla home, con `aria-current="page"` sulla front page.
-- `get_custom_logo_image_attributes` (`app/filters.php`) calcola `sizes` sulla larghezza reale del logo nell'header e imposta `fetchpriority="auto"`, così il logo non sottrae priorità all'immagine LCP.
+- L'header (`sections/header.blade.php`) mostra il _Logo positivo_ delle _Opzioni del tema_ (ACF) limitato a 80px di altezza (`loading="eager"` con `fetchpriority="auto"`, così non sottrae priorità all'immagine LCP, e `sizes` calcolato sull'altezza dal composer `App`), sempre dentro il link alla home (`aria-current="page"` sulla front page); senza logo mostra il nome del sito. Il footer mostra il _Logo negativo_, poi il positivo, poi il nome del sito, anche lui con `loading="eager" fetchpriority="auto"`: con lazy il core anteporrebbe `auto,` a `sizes` e un logo stretto e basso verrebbe allargato alla cella. Dettagli in [Opzioni del tema](CONVENTIONS.md#opzioni-del-tema).
 
 ## Breadcrumb
 

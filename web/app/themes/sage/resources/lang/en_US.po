@@ -139,13 +139,9 @@ msgstr "Archive %s"
 msgid "Navigazione principale"
 msgstr "Primary Navigation"
 
-#: app/setup.php:209
+#: app/setup.php:192
 msgid "Principale"
 msgstr "Primary"
-
-#: app/setup.php:214
-msgid "Piè di pagina"
-msgstr "Footer"
 
 #: app/svg.php:371
 msgid "I file SVG compressi (.svgz) non sono consentiti."
@@ -691,7 +687,7 @@ msgstr "role=\"status\" is the default. role=\"alert\" (assertive live region) s
 msgid "Barra laterale"
 msgstr "Sidebar"
 
-#: resources/views/sections/header.blade.php:19
+#: resources/views/sections/header.blade.php:16
 msgid "Menu principale"
 msgstr "Main menu"
 
@@ -705,17 +701,17 @@ msgid "Impossibile trovare <code>%s</code> da includere."
 msgstr "Error locating <code>%s</code> for inclusion."
 
 #. translators: 1: nome dell'icona, 2: peso.
-#: app/Icons/Phosphor.php:220
+#: app/Icons/Phosphor.php:236
 msgid "L'icona \"%1$s\" (%2$s) non è nel manifest resources/icons/phosphor.php e in produzione non verrà mostrata: usa un name statico in x-ui.icon oppure aggiungila a resources/icons/allowlist.json, poi esegui npm run icons."
 msgstr "The icon \"%1$s\" (%2$s) is not in the resources/icons/phosphor.php manifest and will not be shown in production: use a static name in x-ui.icon or add it to resources/icons/allowlist.json, then run npm run icons."
 
 #. translators: 1: peso indicato, 2: elenco dei pesi validi.
-#: app/Icons/Phosphor.php:223
+#: app/Icons/Phosphor.php:239
 msgid "Peso dell'icona \"%1$s\" non valido: usa %2$s."
 msgstr "Invalid icon weight \"%1$s\": use %2$s."
 
 #. translators: 1: nome dell'icona, 2: peso.
-#: app/Icons/Phosphor.php:226
+#: app/Icons/Phosphor.php:242
 msgid "Icona Phosphor \"%1$s\" (%2$s) inesistente."
 msgstr "Phosphor icon \"%1$s\" (%2$s) does not exist."
 
@@ -1116,3 +1112,20 @@ msgstr "With Background the image is decorative (no alternative text) and the te
 msgctxt "etichetta di una slide"
 msgid "%1$s di %2$s"
 msgstr "%1$s of %2$s"
+
+#. translators: ACF "Opzioni del tema" (titolo del field group, group_6b1023833c907.json)
+#: app/setup.php:208
+#: app/setup.php:209
+#: resources/lang/acf-json.php:135
+msgid "Opzioni del tema"
+msgstr "Theme options"
+
+#. translators: ACF "Opzioni del tema", positive_logo (etichetta)
+#: resources/lang/acf-json.php:137
+msgid "Logo positivo"
+msgstr "Positive logo"
+
+#. translators: ACF "Opzioni del tema", negative_logo (etichetta)
+#: resources/lang/acf-json.php:139
+msgid "Logo negativo"
+msgstr "Negative logo"

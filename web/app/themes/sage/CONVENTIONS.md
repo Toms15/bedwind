@@ -9,6 +9,8 @@ Convenzioni adottate per questo tema. Gli strumenti (build, lint, qualità PHP, 
 - [Internazionalizzazione](#internazionalizzazione)
 - [PHP](#php)
 - [Sicurezza ed escaping](#sicurezza-ed-escaping)
+- [Griglie](#griglie)
+- [Opzioni del tema](#opzioni-del-tema)
 - [Componenti](#componenti)
 - [Styleguide](#styleguide)
 - [Rinominare il tema](#rinominare-il-tema)
@@ -218,7 +220,7 @@ Slug di esempio: `cards`. Il punto di partenza è `npm run make:block` ([wizard]
   - `App\Queries\*`: metodi statici di query che restituiscono array semplici per le view (`Posts::data()`, `Posts::latest()`, `Posts::paginated()`, `Pages::children()`);
   - `App\Blocks\*`: rendering dei blocchi e dati comuni (`BlockRenderer`), lettura dei campi del blocco (`BlockFields`), asset per blocco (`BlockAssets`);
   - `App\Navigation\*`: helper di navigazione (`Breadcrumbs`);
-  - `App\View\Composers\*`: view composer di Acorn. I loro metodi pubblici arrivano alle view come variabili lazy (`InvokableComponentVariable`): stampati con `{{ }}` vengono calcolati solo quando servono, ma in una condizione sono sempre truthy, quindi vanno chiamati (`$customLogo()`) per testarne il valore. `App` (tutte le view) fornisce `$siteName` (testo semplice, da stampare con `{{ }}`), `$customLogo` (markup di `get_custom_logo()` o `''`; l'header ripiega sul nome del sito) e `$isFrontPage` (prima pagina della front page: `aria-current="page"` sul link di fallback alla home, come fa il core sul link del logo); `Post` fornisce titolo e paginazione a `partials.page-header` e `partials.content*`, `Comments` i dati di `partials.comments`;
+  - `App\View\Composers\*`: view composer di Acorn. I loro metodi pubblici arrivano alle view come variabili lazy (`InvokableComponentVariable`): stampati con `{{ }}` vengono calcolati solo quando servono, ma in una condizione sono sempre truthy, quindi vanno chiamati (`$headerLogo()`) per testarne il valore; i metodi con parametri arrivano come closure (`$logoAlt($id)`). `App` (tutte le view) fornisce `$siteName` (testo semplice, da stampare con `{{ }}`), `$headerLogo` e `$footerLogo` (ID dei loghi, vedi [Opzioni del tema](#opzioni-del-tema)), `$logoAlt`, `$logoSizes` e `$isFrontPage` (prima pagina della front page: `aria-current="page"` sul link alla home dell'header); `Post` fornisce titolo e paginazione a `partials.page-header` e `partials.content*`, `Comments` i dati di `partials.comments`;
   - `App\Styleguide`: la route `/styleguide/`, solo in development (vedi [Styleguide](#styleguide)).
 - Hook e funzioni senza classe stanno nei file caricati da `functions.php` (`setup`, `filters`, `blocks`, `helpers`, `svg`, `rewrites`). Le funzioni helper stanno in `app/helpers.php`, namespace `App`, e in Blade si chiamano con il nome completo: `\App\get_next_heading_level()`, `\App\get_trimmed_excerpt()`, `\App\random_string_for_id()`, `\App\get_fallback_image_url()`, `\App\get_attachment_id()`.
 - I filtri del tema hanno il prefisso `sage/` (elenco nel [README](README.md#filtri-del-tema)).
@@ -232,6 +234,31 @@ Slug di esempio: `cards`. Il punto di partenza è `npm run make:block` ([wizard]
 - `{!! !!}` solo per HTML affidabile: il contenuto wysiwyg di ACF, già filtrato da WordPress, o markup costruito dal tema.
 - I tag dei titoli sono limitati ai valori ammessi (`<x-ui.title>`, `BlockRenderer::data()`), mai stampati da input grezzo.
 - Gli upload SVG vengono sanificati con `enshrined/svg-sanitize` e limitati a `sage/svg_upload_capability` (`app/svg.php`).
+
+## Griglie
+
+Il default per sezioni e blocchi è una griglia a 12 colonne, `grid grid-cols-12 gap-6`, dentro il `container`: le colonne le decidono le celle con `col-span-*`. Si parte da `col-span-12 md:col-span-6 lg:col-span-3` (una colonna su mobile, due da `md`, quattro da `lg`) e si personalizzano ogni volta in base al contenuto. Esempio: il footer (`sections/footer.blade.php`).
+
+```blade
+<div class="container mx-auto px-6 3xl:px-0">
+  <div class="grid grid-cols-12 gap-6">
+    <div class="col-span-12 md:col-span-6 lg:col-span-3">…</div>
+  </div>
+</div>
+```
+
+## Opzioni del tema
+
+Le impostazioni globali del sito stanno nella pagina ACF _Opzioni del tema_ (voce di primo livello, slug `theme-options`, capability `edit_theme_options`), registrata in codice con `acf_add_options_page()` su `acf/init` in `app/setup.php`: è versionata e traducibile, senza `ui_options_page_*.json`. I campi stanno nel field group _Opzioni del tema_ (`acf-json/group_6b1023833c907.json`, location _Pagina opzioni = theme-options_) e si leggono con `get_field($name, 'option')`.
+
+- **Loghi**: `positive_logo` (_Logo positivo_, per sfondi chiari) e `negative_logo` (_Logo negativo_, per sfondi scuri), campi `image` con return format ID e tipi `svg, png, webp, jpg`. Li legge solo il composer `App` (`app/View/Composers/App.php`), che restituisce ID di allegati immagine (0 se il campo è vuoto, se ACF non è attivo o se l'allegato non è un'immagine):
+  - `$headerLogo()`: il positivo, altrimenti 0 (non ripiega sul negativo, che su sfondo chiaro rischia di essere invisibile);
+  - `$footerLogo()`: il negativo, poi il positivo, altrimenti 0;
+  - `$logoAlt($id)`: l'alt dell'allegato, con il nome del sito come ripiego;
+  - `$logoSizes($id, $maxHeight)`: l'attributo `sizes` sulla larghezza resa all'altezza massima (`min(larghezza, ⌈altezza massima × larghezza / altezza⌉)`), così anche un logo molto largo (10:1) prende la variante giusta; `''` se le dimensioni non si leggono o se l'allegato non ha `srcset` (raster senza varianti: senza `sizes`, come fa il core, non viene ingrandito).
+- **Header** (`sections/header.blade.php`): il logo, o `$siteName`, sempre dentro il link alla home (`rel="home"`, `aria-current="page"` sulla prima pagina della front page), con `<x-ui.image>` e classi `h-auto max-h-20 w-auto`, `:sizes="$logoSizes($logo, 80)"`, `loading="eager"` (è sopra la piega) e `fetchpriority="auto"`: senza, il core darebbe `fetchpriority="high"` a un logo di almeno 50000 px² (es. quadrato) e lo stesso farebbe la prop `eager`, togliendo priorità all'immagine LCP.
+- **Footer** (`sections/footer.blade.php`): sfondo nero, padding `BlockSection::PADDING['py']['l']` letto dalla costante, logo come `<img>` senza link (`h-auto max-h-16 w-auto`, `:sizes="$logoSizes($logo, 64)"`, `loading="eager" fetchpriority="auto"` come nell'header: con lazy il core antepone `auto,` a `sizes` e, con `w-auto`, il browser allargherebbe alla cella un logo più stretto e più basso di 64px; il costo è un logo piccolo scaricato subito anche sotto la piega), altrimenti `<p>{{ $siteName }}</p>`, nella prima cella della [griglia](#griglie).
+- Il custom logo del Customizer non è attivo: il logo ha un solo posto, le Opzioni del tema.
 
 ## Componenti
 

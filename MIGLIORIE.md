@@ -71,6 +71,7 @@
 | M58 | ✅ | Test di parità delle costanti Phosphor JS ↔ PHP (`WEIGHTS`, `DEFAULT_WEIGHT`, `NAME_PATTERN`) | Qualità | 🟢 | S | – |
 | M59 | ✅ | Controlli automatici dal retro di M52–M58: `>` negli attributi Blade, `RESERVED_NAMES` ↔ variabili generate, esempio in styleguide per ogni componente | Qualità | 🟠 | S | M52, M54, M56 |
 | M60 | ✅ | Brief riutilizzabili per i subagenti (implementazione e review) in `docs/agents/` | DX | 🟢 | S | – |
+| M61 | 🔄 | Opzioni del tema (ACF) con logo positivo e negativo; header e footer li usano, footer a griglia | Tema | 🟠 | M | – |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 
@@ -679,6 +680,29 @@
   - I report dei giri precedenti passano da un giro all'altro come percorsi; _File toccati_ delimita i file della voce rispetto alle modifiche dell'orchestratore.
   - Puntatore in `CLAUDE.md` (sezione "Subagent briefs") con il vincolo di Solo sui prompt di una riga.
   - Collaudato su M60 stesso: la review fatta con il brief nuovo ha trovato due difetti che c'erano già nei prompt scritti a mano di M59 (`/code-review` ambiguo e senza diff sul lavoro non committato, `--porcelain` cieco alle mutazioni rimaste).
+
+### M61 – Opzioni del tema con logo positivo e negativo 🟠 M
+*Fonte: grilling con l'utente del 2026-12-02*
+- **Problema:** il logo si carica dal Customizer (`custom-logo`), e c'è una sola versione, usata solo nell'header. Il boilerplate non ha un posto per le impostazioni globali del sito, e il footer contiene solo la sidebar `sidebar-footer`, senza logo né struttura.
+- **Soluzione**
+  - **Opzioni del tema**: pagina registrata in codice con `acf_add_options_page()` su `acf/init`: titolo `__('Opzioni del tema', 'sage')`, slug `theme-options`, voce di primo livello, capability `edit_theme_options`, icona `dashicons-admin-customizer`.
+  - **Field group** in `acf-json/` con location *Pagina opzioni = theme-options*, con due campi `image` affiancati (wrapper `width: 50`): `positive_logo` ("Logo positivo") e `negative_logo` ("Logo negativo"). Return format ID, libreria tutte, tipi `svg, png, webp, jpg`, nessuna istruzione. Etichette in italiano, tradotte come gli altri gruppi.
+  - **Via il custom logo**: tolti `add_theme_support('custom-logo')`, `customLogo()` del composer `App` e il filtro `custom_logo_image_attributes`. I loghi li legge il composer, che restituisce ID di allegati immagine (0 se assenti).
+  - **Header**: mostra il logo positivo, altrimenti `$siteName`, sempre dentro un link alla home (`rel="home"`, `aria-current="page"` sulla prima pagina della front page). Alt = alt dell'allegato, con il nome del sito come ripiego. Classi `h-auto max-h-20 w-auto`.
+  - **Footer**: mostra il logo negativo, poi il positivo, altrimenti `<p>{{ $siteName }}</p>`. Il logo è un `<img>` senza link, con la stessa regola dell'alt e classi `h-auto max-h-16 w-auto`.
+  - **Struttura del footer**: `<footer class="content-info w-full overflow-x-clip bg-black text-white">` più `BlockSection::PADDING['py']['l']`, letto dalla costante e non ricopiato. Dentro, `<div class="container mx-auto px-6 3xl:px-0">`, poi `<div class="grid grid-cols-12 gap-6">`, con il logo nella prima cella `col-span-12 md:col-span-6 lg:col-span-3`.
+  - **`sidebar-footer` rimossa**: tolti sia `dynamic_sidebar()` nel footer sia la `register_sidebar()`. Ci si tornerà in una voce successiva. `sidebar-primary` resta.
+  - **CONVENTIONS.md**: nuova sezione *Griglie*, il default per sezioni e blocchi: `grid grid-cols-12 gap-6` con le colonne gestite da `col-span-*`, partendo da `col-span-12 md:col-span-6 lg:col-span-3` e personalizzandole ogni volta. Più una sezione sulle Opzioni del tema: dove sono registrate, il field group e come si leggono i loghi.
+  - **GLOSSARY.md**: sezione *Sito* con Opzioni del tema, Logo positivo (per sfondi chiari) e Logo negativo (per sfondi scuri). Già fatto durante il grilling.
+  - **Esito della review** (quattro giri, prove sul sito locale con PNG, SVG e allegati non immagine):
+    - `logoSizes($id, $maxHeight)` nel composer: `sizes` calcolato sull'altezza massima, 80 nell'header e 64 nel footer, come faceva il filtro del custom logo. Senza un `sizes` esplicito, un logo oltre 3,75:1 usciva alto 30px. Restituisce `''` se l'allegato non ha `srcset` (raster piccolo o SVG), così il browser non lo ingrandisce.
+    - In header e footer il logo ha `loading="eager" fetchpriority="auto"`: niente `fetchpriority="high"` del core sui loghi quadrati, che toglierebbe priorità all'immagine LCP. Niente lazy nemmeno nel footer, perché lì l'`auto,` aggiunto dal core a `sizes` ingrandiva i loghi bassi su mobile.
+    - La registrazione della pagina opzioni in `setup.php` non ha un test, come gli altri hook del file; è provata a runtime.
+- **Scartato**
+  - Tenere il custom logo come ripiego: due posti per lo stesso dato.
+  - Registrare la pagina dall'interfaccia di ACF (`ui_options_page_*.json`): in codice è versionata, traducibile e non dipende da una sincronizzazione.
+  - Ripiegare sul negativo nell'header: un logo negativo su sfondo chiaro rischia di essere invisibile.
+  - Footer senza colori: il logo negativo presuppone uno sfondo scuro.
 
 ## Già a posto (verificato)
 - I salt vengono da env.

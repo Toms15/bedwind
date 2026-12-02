@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-30T15:40:48+00:00\n"
+"POT-Creation-Date: 2026-12-02T13:56:56+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: sage\n"
@@ -68,17 +68,17 @@ msgid "Continua a leggere"
 msgstr ""
 
 #. translators: 1: nome dell'icona, 2: peso.
-#: app/Icons/Phosphor.php:220
+#: app/Icons/Phosphor.php:236
 msgid "L'icona \"%1$s\" (%2$s) non è nel manifest resources/icons/phosphor.php e in produzione non verrà mostrata: usa un name statico in x-ui.icon oppure aggiungila a resources/icons/allowlist.json, poi esegui npm run icons."
 msgstr ""
 
 #. translators: 1: peso indicato, 2: elenco dei pesi validi.
-#: app/Icons/Phosphor.php:223
+#: app/Icons/Phosphor.php:239
 msgid "Peso dell'icona \"%1$s\" non valido: usa %2$s."
 msgstr ""
 
 #. translators: 1: nome dell'icona, 2: peso.
-#: app/Icons/Phosphor.php:226
+#: app/Icons/Phosphor.php:242
 msgid "Icona Phosphor \"%1$s\" (%2$s) inesistente."
 msgstr ""
 
@@ -174,12 +174,15 @@ msgstr ""
 msgid "Navigazione principale"
 msgstr ""
 
-#: app/setup.php:209
+#: app/setup.php:192
 msgid "Principale"
 msgstr ""
 
-#: app/setup.php:214
-msgid "Piè di pagina"
+#. translators: ACF "Opzioni del tema" (titolo del field group, group_6b1023833c907.json)
+#: app/setup.php:208
+#: app/setup.php:209
+#: resources/lang/acf-json.php:135
+msgid "Opzioni del tema"
 msgstr ""
 
 #: app/Styleguide.php:250
@@ -556,6 +559,16 @@ msgstr ""
 msgid "Sfondo"
 msgstr ""
 
+#. translators: ACF "Opzioni del tema", positive_logo (etichetta)
+#: resources/lang/acf-json.php:137
+msgid "Logo positivo"
+msgstr ""
+
+#. translators: ACF "Opzioni del tema", negative_logo (etichetta)
+#: resources/lang/acf-json.php:139
+msgid "Logo negativo"
+msgstr ""
+
 #. Template Name of the theme
 msgid "Template personalizzato"
 msgstr ""
@@ -675,7 +688,7 @@ msgctxt "post author"
 msgid "Di"
 msgstr ""
 
-#: resources/views/sections/header.blade.php:19
+#: resources/views/sections/header.blade.php:16
 msgid "Menu principale"
 msgstr ""
 

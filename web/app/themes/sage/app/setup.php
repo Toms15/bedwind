@@ -148,23 +148,6 @@ add_action('after_setup_theme', function () {
     add_theme_support('post-thumbnails');
 
     /**
-     * Attiva il custom logo (Customizer → Identità del sito).
-     *
-     * Dimensioni flessibili, l'altezza la limita l'header. Il logo resta
-     * collegato alla home anche sulla front page: con `unlink-homepage-logo`
-     * WordPress lì lo stamperebbe con un alt vuoto, e l'header perderebbe il
-     * nome del sito.
-     *
-     * @link https://developer.wordpress.org/themes/functionality/custom-logo/
-     */
-    add_theme_support('custom-logo', [
-        'height' => 80,
-        'width' => 240,
-        'flex-height' => true,
-        'flex-width' => true,
-    ]);
-
-    /**
      * Attiva il supporto agli embed responsive.
      *
      * @link https://developer.wordpress.org/block-editor/how-to-guides/themes/theme-support/#responsive-embedded-content
@@ -209,11 +192,26 @@ add_action('widgets_init', function () {
         'name' => __('Principale', 'sage'),
         'id' => 'sidebar-primary',
     ] + $config);
+});
 
-    register_sidebar([
-        'name' => __('Piè di pagina', 'sage'),
-        'id' => 'sidebar-footer',
-    ] + $config);
+/**
+ * Registra le Opzioni del tema (ACF), le impostazioni globali del sito: i
+ * campi sono nel field group di acf-json/ con location "Pagina opzioni =
+ * theme-options" e si leggono con get_field($name, 'option').
+ */
+add_action('acf/init', function () {
+    if (! function_exists('acf_add_options_page')) {
+        return;
+    }
+
+    acf_add_options_page([
+        'page_title' => __('Opzioni del tema', 'sage'),
+        'menu_title' => __('Opzioni del tema', 'sage'),
+        'menu_slug' => 'theme-options',
+        'capability' => 'edit_theme_options',
+        'icon_url' => 'dashicons-admin-customizer',
+        'redirect' => false,
+    ]);
 });
 
 /**

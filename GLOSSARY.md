@@ -27,3 +27,17 @@ _Avoid_: custom field, proprietà
 **Sezione di blocco**:
 L'elemento più esterno del template di modulo: porta l'id del blocco, le spaziature e i colori delle Impostazioni blocco e contiene il container.
 _Avoid_: wrapper, guscio, section
+
+## Sito
+
+**Opzioni del tema**:
+Le impostazioni globali del sito, non legate a un blocco né a una pagina.
+_Avoid_: impostazioni, settings, options
+
+**Logo positivo**:
+La versione del logo per sfondi chiari.
+_Avoid_: logo scuro, logo dark
+
+**Logo negativo**:
+La versione del logo per sfondi scuri.
+_Avoid_: logo chiaro, logo light, logo bianco

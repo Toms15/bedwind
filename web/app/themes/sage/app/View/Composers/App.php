@@ -30,26 +30,84 @@ class App extends Composer
     }
 
     /**
-     * Restituisce il markup del custom logo (link alla home con l'immagine),
-     * o una stringa vuota se non c'è un logo: in quel caso l'header mostra il
-     * nome del sito.
+     * ID del logo dell'header: il logo positivo, per sfondi chiari, o 0 se
+     * manca (l'header mostra il nome del sito).
      *
-     * Il markup arriva da get_custom_logo(), con l'escape già fatto da WordPress;
-     * l'alt dell'immagine ripiega sul nome del sito se l'allegato non ne ha uno.
+     * Non ripiega sul logo negativo: su sfondo chiaro rischierebbe di essere
+     * invisibile.
      */
-    public function customLogo(): string
+    public function headerLogo(): int
     {
-        if (! has_custom_logo()) {
+        return $this->logo('positive_logo');
+    }
+
+    /**
+     * ID del logo del footer, su sfondo scuro: il logo negativo, poi il
+     * positivo, o 0 se mancano entrambi (il footer mostra il nome del sito).
+     */
+    public function footerLogo(): int
+    {
+        return $this->logo('negative_logo') ?: $this->logo('positive_logo');
+    }
+
+    /**
+     * Testo alternativo di un logo: l'alt dell'allegato, con il nome del sito
+     * come ripiego (il logo è l'unico nome del sito nell'header e nel footer).
+     */
+    public function logoAlt(int $id): string
+    {
+        $alt = trim((string) get_post_meta($id, '_wp_attachment_image_alt', true));
+
+        return $alt !== '' ? $alt : $this->siteName();
+    }
+
+    /**
+     * Attributo sizes di un logo alto al massimo $maxHeight px (max-h-20 = 80
+     * nell'header, max-h-16 = 64 nel footer) con larghezza automatica: la
+     * larghezza resa è $maxHeight per il rapporto dell'immagine, senza
+     * superare la sua larghezza.
+     *
+     * Senza, WordPress userebbe la larghezza della dimensione richiesta (300px
+     * per medium) e, dove non antepone "auto," (immagini non lazy), il browser
+     * sceglierebbe una variante troppo piccola per un logo largo (10:1).
+     * Stringa vuota, e sizes resta a WordPress, se le dimensioni non si
+     * leggono o se l'allegato non ha un srcset (raster senza varianti): senza
+     * srcset il core non mette sizes, mentre con il nostro e "auto," (che il
+     * core antepone alle immagini lazy) il browser ingrandirebbe un logo più
+     * basso. Header e footer stampano comunque i loghi eager, senza "auto,".
+     * Il srcset è quello della dimensione usata da header e footer (medium).
+     */
+    public function logoSizes(int $id, int $maxHeight): string
+    {
+        if (! wp_get_attachment_image_srcset($id, 'medium')) {
             return '';
         }
 
-        return get_custom_logo();
+        $image = wp_get_attachment_image_src($id, 'full');
+
+        if (! $image || $image[1] <= 0 || $image[2] <= 0) {
+            return '';
+        }
+
+        $width = (int) min($image[1], ceil($maxHeight * $image[1] / $image[2]));
+
+        return sprintf('(max-width: %1$dpx) 100vw, %1$dpx', $width);
+    }
+
+    /**
+     * ID di un logo delle Opzioni del tema (campo immagine ACF), 0 se il campo
+     * è vuoto, se ACF non è attivo o se l'allegato non è un'immagine.
+     */
+    private function logo(string $field): int
+    {
+        $id = \App\get_attachment_id(function_exists('get_field') ? get_field($field, 'option') : null);
+
+        return $id > 0 && wp_attachment_is_image($id) ? $id : 0;
     }
 
     /**
      * Indica se la pagina corrente è la prima pagina della front page: in quel
-     * caso l'header marca il link alla home con aria-current="page", come fa
-     * get_custom_logo() per il link del logo.
+     * caso l'header marca il link alla home con aria-current="page".
      */
     public function isFrontPage(): bool
     {

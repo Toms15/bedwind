@@ -71,7 +71,7 @@
 | M58 | ✅ | Test di parità delle costanti Phosphor JS ↔ PHP (`WEIGHTS`, `DEFAULT_WEIGHT`, `NAME_PATTERN`) | Qualità | 🟢 | S | – |
 | M59 | ✅ | Controlli automatici dal retro di M52–M58: `>` negli attributi Blade, `RESERVED_NAMES` ↔ variabili generate, esempio in styleguide per ogni componente | Qualità | 🟠 | S | M52, M54, M56 |
 | M60 | ✅ | Brief riutilizzabili per i subagenti (implementazione e review) in `docs/agents/` | DX | 🟢 | S | – |
-| M61 | 🔄 | Opzioni del tema (ACF) con logo positivo e negativo; header e footer li usano, footer a griglia | Tema | 🟠 | M | – |
+| M61 | ✅ | Opzioni del tema (ACF) con logo positivo e negativo; header e footer li usano, footer a griglia | Tema | 🟠 | M | – |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 

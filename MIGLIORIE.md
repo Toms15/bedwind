@@ -74,7 +74,7 @@
 | M61 | ✅ | Opzioni del tema (ACF) con logo positivo e negativo; header e footer li usano, footer a griglia | Tema | 🟠 | M | – |
 | M62 | ✅ | Personalizzazione header per pagina: logo della pagina e menu della pagina (ACF) | Tema | 🟠 | M | M61 |
 | M63 | ✅ | Posizioni menu Navigazione mobile e Link utili (solo registrazione) | Tema | 🟢 | S | – |
-| M64 | 🔄 | Quattro Sidebar del footer, una per colonna; titoli dei widget in `<p class="widget-title">` | Tema | 🟢 | S | M61 |
+| M64 | ✅ | Quattro Sidebar del footer, una per colonna; titoli dei widget in `<p class="widget-title">` | Tema | 🟢 | S | M61 |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 

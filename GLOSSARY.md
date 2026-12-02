@@ -58,6 +58,10 @@ _Avoid_: menu hamburger, menu mobile
 L'elenco di link di servizio del footer.
 _Avoid_: useful links, menu del footer
 
+**Sidebar del footer**:
+Una delle quattro aree di widget del footer, una per colonna; la prima sta nella colonna del logo, sotto il logo.
+_Avoid_: footer widget, colonna widget, sidebar (da solo)
+
 **Menu della pagina**:
 Il menu che sostituisce la navigazione principale nell'header di una singola pagina.
 _Avoid_: custom menu, menu personalizzato

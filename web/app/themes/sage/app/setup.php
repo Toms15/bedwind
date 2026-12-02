@@ -166,6 +166,7 @@ add_action('after_setup_theme', function () {
         'comment-form',
         'comment-list',
         'gallery',
+        'navigation-widgets',
         'search-form',
         'script',
         'style',
@@ -186,14 +187,22 @@ add_action('widgets_init', function () {
     $config = [
         'before_widget' => '<section class="widget %1$s %2$s">',
         'after_widget' => '</section>',
-        'before_title' => '<h3>',
-        'after_title' => '</h3>',
+        'before_title' => '<p class="widget-title mb-4 font-bold">',
+        'after_title' => '</p>',
     ];
 
     register_sidebar([
         'name' => __('Principale', 'sage'),
         'id' => 'sidebar-primary',
     ] + $config);
+
+    foreach (range(1, 4) as $column) {
+        register_sidebar([
+            /* translators: %d: numero della colonna del footer. */
+            'name' => sprintf(__('Footer %d', 'sage'), $column),
+            'id' => "sidebar-footer-{$column}",
+        ] + $config);
+    }
 });
 
 /**

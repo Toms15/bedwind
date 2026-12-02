@@ -139,7 +139,7 @@ msgstr "Archive %s"
 msgid "Navigazione principale"
 msgstr "Primary Navigation"
 
-#: app/setup.php:194
+#: app/setup.php:195
 msgid "Principale"
 msgstr "Primary"
 
@@ -1114,8 +1114,8 @@ msgid "%1$s di %2$s"
 msgstr "%1$s of %2$s"
 
 #. translators: ACF "Opzioni del tema" (titolo del field group, group_6b1023833c907.json)
-#: app/setup.php:210
-#: app/setup.php:211
+#: app/setup.php:219
+#: app/setup.php:220
 #: resources/lang/acf-json.php:135
 msgid "Opzioni del tema"
 msgstr "Theme options"
@@ -1157,3 +1157,8 @@ msgstr "Mobile Navigation"
 #: app/setup.php:128
 msgid "Link utili"
 msgstr "Useful Links"
+
+#. translators: %d: numero della colonna del footer.
+#: app/setup.php:202
+msgid "Footer %d"
+msgstr "Footer %d"

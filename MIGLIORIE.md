@@ -74,6 +74,7 @@
 | M61 | ✅ | Opzioni del tema (ACF) con logo positivo e negativo; header e footer li usano, footer a griglia | Tema | 🟠 | M | – |
 | M62 | ✅ | Personalizzazione header per pagina: logo della pagina e menu della pagina (ACF) | Tema | 🟠 | M | M61 |
 | M63 | ✅ | Posizioni menu Navigazione mobile e Link utili (solo registrazione) | Tema | 🟢 | S | – |
+| M64 | 🔄 | Quattro Sidebar del footer, una per colonna; titoli dei widget in `<p class="widget-title">` | Tema | 🟢 | S | M61 |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 
@@ -743,6 +744,27 @@
   - **GLOSSARY.md**: *Navigazione principale*, *Navigazione mobile* e *Link utili*, già aggiunti durante il grilling.
   - **Verifica**: controlli del brief e `wp menu location list`. Nessun test unitario, come per gli altri hook di `setup.php`.
 - **Fuori da questa voce**: menu mobile con button e sidebar dedicata, ripiego se la Navigazione mobile è vuota, rapporto con il Menu della pagina, stampa dei Link utili nel footer. View e composer non cambiano.
+
+### M64 – Sidebar del footer e titoli dei widget 🟢 S
+*Fonte: grilling con l'utente del 2026-12-02*
+- **Problema:** il footer ha solo la cella del logo, e da M61 nessuna area di widget. I titoli dei widget sono `<h3>` senza classi.
+- **Soluzione**
+  - **`app/setup.php`**
+    - Un'unica `$config` per tutte le sidebar, compresa `sidebar-primary`: `before_widget` e `after_widget` invariati (`<section class="widget %1$s %2$s">`), `before_title` `<p class="widget-title mb-4 font-bold">`, `after_title` `</p>`.
+    - Quattro sidebar: `sidebar-footer-1` … `sidebar-footer-4`, con nomi "Footer 1" … "Footer 4". Gli ID si salvano con i widget assegnati: rinominarli dopo li fa perdere.
+    - `navigation-widgets` nel supporto `html5`: i menu nei widget classici escono in un `<nav>` con `aria-label`.
+    - L'editor dei widget resta quello a blocchi.
+  - **`sections/footer.blade.php`**: quattro celle `col-span-12 md:col-span-6 lg:col-span-3`, ognuna `flex flex-col gap-6`. Nella prima il logo (o il nome del sito), fuori dalla sidebar, con `sidebar-footer-1` sotto; nelle altre la loro sidebar. Le celle si stampano sempre, anche con la sidebar vuota. Logo invariato nelle dimensioni: dentro una cella flex non deve allargarsi (la cella lo stira di default).
+  - **Traduzioni**: i nomi nuovi in `en_US.po`, con `.pot`, `.mo` e `.l10n.php` rigenerati.
+  - **CONVENTIONS.md**: le sidebar, gli ID da non rinominare e il limite sui titoli; aggiornata la nota sul footer. **README.md** se descrive il footer o le sidebar.
+  - **GLOSSARY.md**: *Sidebar del footer*, già aggiunto durante il grilling.
+  - **Verifica**: controlli del brief e prova sul sito locale. Nessun test unitario per la registrazione, come per gli altri hook di `setup.php`.
+- **Limite accettato:** il markup del titolo vale per i widget classici al primo livello e per il Gruppo widget. Un blocco Titolo resta un heading, compresi quelli dei widget di default in `sidebar-primary`; un widget classico annidato in un gruppo usa l'`<h2 class="widgettitle">` del core.
+- **Fuori da questa voce**: stampa dei Link utili; i widget rimasti assegnati a `sidebar-footer` nei database esistenti.
+- **Scartato**
+  - Schermata classica dei widget (`use_widgets_block_editor` a `false`): basta la configurazione delle sidebar.
+  - `<div>` al posto di `<section>`.
+  - Saltare le celle delle sidebar vuote: le colonne tengono la posizione.
 
 ## Già a posto (verificato)
 - I salt vengono da env.

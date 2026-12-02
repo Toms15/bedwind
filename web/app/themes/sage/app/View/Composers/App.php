@@ -30,15 +30,16 @@ class App extends Composer
     }
 
     /**
-     * ID del logo dell'header: il logo positivo, per sfondi chiari, o 0 se
-     * manca (l'header mostra il nome del sito).
+     * ID del logo dell'header: il logo della pagina, se la pagina corrente ne
+     * ha uno, altrimenti il logo positivo, per sfondi chiari, o 0 se mancano
+     * entrambi (l'header mostra il nome del sito).
      *
      * Non ripiega sul logo negativo: su sfondo chiaro rischierebbe di essere
      * invisibile.
      */
     public function headerLogo(): int
     {
-        return $this->logo('positive_logo');
+        return $this->imageId($this->pageField('page_logo')) ?: $this->logo('positive_logo');
     }
 
     /**
@@ -48,6 +49,18 @@ class App extends Composer
     public function footerLogo(): int
     {
         return $this->logo('negative_logo') ?: $this->logo('positive_logo');
+    }
+
+    /**
+     * ID del menu dell'header: il menu della pagina, se la pagina corrente ne
+     * ha uno che esiste ancora, altrimenti quello assegnato alla location
+     * primary_navigation, se esiste ancora, o 0 se mancano entrambi (l'header
+     * non stampa la nav).
+     */
+    public function headerMenu(): int
+    {
+        return $this->menuId($this->pageField('page_menu'))
+            ?: $this->menuId(get_nav_menu_locations()['primary_navigation'] ?? null);
     }
 
     /**
@@ -100,9 +113,44 @@ class App extends Composer
      */
     private function logo(string $field): int
     {
-        $id = \App\get_attachment_id(function_exists('get_field') ? get_field($field, 'option') : null);
+        return $this->imageId(function_exists('get_field') ? get_field($field, 'option') : null);
+    }
+
+    /**
+     * ID dell'allegato del valore di un campo immagine ACF, 0 se il valore è
+     * vuoto o se l'allegato non è un'immagine.
+     */
+    private function imageId(mixed $value): int
+    {
+        $id = \App\get_attachment_id($value);
 
         return $id > 0 && wp_attachment_is_image($id) ? $id : 0;
+    }
+
+    /**
+     * ID di un menu esistente, 0 se il valore è vuoto o se il menu non esiste.
+     *
+     * wp_get_nav_menu_object() cerca anche per slug e per nome: il menu vale
+     * solo se l'ID è quello richiesto.
+     */
+    private function menuId(mixed $value): int
+    {
+        $id = is_numeric($value) ? (int) $value : 0;
+        $menu = wp_get_nav_menu_object($id);
+
+        return $menu && (int) $menu->term_id === $id ? $id : 0;
+    }
+
+    /**
+     * Valore di un campo ACF della pagina corrente, null fuori dalle pagine
+     * (anche sulla pagina degli articoli, che è un archivio) o se ACF non è attivo.
+     *
+     * Legge l'oggetto della query principale, non il post globale, che un loop
+     * secondario può aver cambiato.
+     */
+    private function pageField(string $field): mixed
+    {
+        return function_exists('get_field') && is_page() ? get_field($field, get_queried_object_id()) : null;
     }
 
     /**

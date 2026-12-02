@@ -687,7 +687,7 @@ msgstr "role=\"status\" is the default. role=\"alert\" (assertive live region) s
 msgid "Barra laterale"
 msgstr "Sidebar"
 
-#: resources/views/sections/header.blade.php:16
+#: resources/views/sections/header.blade.php:20
 msgid "Menu principale"
 msgstr "Main menu"
 
@@ -1129,3 +1129,23 @@ msgstr "Positive logo"
 #: resources/lang/acf-json.php:139
 msgid "Logo negativo"
 msgstr "Negative logo"
+
+#. translators: ACF "Personalizzazione header" (titolo del field group, group_6b1023a4d1df4.json)
+#: resources/lang/acf-json.php:141
+msgid "Personalizzazione header"
+msgstr "Header customization"
+
+#. translators: ACF "Personalizzazione header", page_logo (etichetta)
+#: resources/lang/acf-json.php:143
+msgid "Logo della pagina"
+msgstr "Page logo"
+
+#. translators: ACF "Personalizzazione header", page_menu (etichetta)
+#: resources/lang/acf-json.php:145
+msgid "Menu dell'header"
+msgstr "Header menu"
+
+#. translators: ACF "Personalizzazione header", page_menu (istruzioni)
+#: resources/lang/acf-json.php:147
+msgid "Lascia vuoto per usare la navigazione principale."
+msgstr "Leave empty to use the primary navigation."

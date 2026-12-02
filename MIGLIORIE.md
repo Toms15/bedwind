@@ -72,6 +72,7 @@
 | M59 | ✅ | Controlli automatici dal retro di M52–M58: `>` negli attributi Blade, `RESERVED_NAMES` ↔ variabili generate, esempio in styleguide per ogni componente | Qualità | 🟠 | S | M52, M54, M56 |
 | M60 | ✅ | Brief riutilizzabili per i subagenti (implementazione e review) in `docs/agents/` | DX | 🟢 | S | – |
 | M61 | ✅ | Opzioni del tema (ACF) con logo positivo e negativo; header e footer li usano, footer a griglia | Tema | 🟠 | M | – |
+| M62 | 🔄 | Personalizzazione header per pagina: logo della pagina e menu della pagina (ACF) | Tema | 🟠 | M | M61 |
 
 **Ordine consigliato.** Fase 0 (M01–M10), poi Fase 1 (M11–M16), Fase 2 (M17–M27), Fase 3 (M28–M34), Fase 4 (M35–M39).
 
@@ -703,6 +704,33 @@
   - Registrare la pagina dall'interfaccia di ACF (`ui_options_page_*.json`): in codice è versionata, traducibile e non dipende da una sincronizzazione.
   - Ripiegare sul negativo nell'header: un logo negativo su sfondo chiaro rischia di essere invisibile.
   - Footer senza colori: il logo negativo presuppone uno sfondo scuro.
+
+### M62 – Personalizzazione header per pagina 🟠 M
+*Fonte: grilling con l'utente del 2026-12-02*
+- **Problema:** l'header usa sempre il Logo positivo delle Opzioni del tema e la location `primary_navigation`, e una singola pagina non ha modo di cambiarli.
+- **Soluzione**
+  - **Field group** "Personalizzazione header" in `acf-json/`: location *Post type = page*, `position: side`. Etichette in italiano, tradotte come gli altri gruppi.
+    - `page_logo` ("Logo della pagina"): `image`, return format ID, libreria tutte, tipi `svg, png, webp, jpg`, come `positive_logo`.
+    - `page_menu` ("Menu dell'header"): `select` con `allow_null: 1`, nessun default, istruzioni "Lascia vuoto per usare la navigazione principale." Le scelte (ID menu → nome) si popolano con `acf/load_field` da `wp_get_nav_menus()`, in ordine alfabetico; il valore salvato è l'ID del menu.
+  - **Composer `App`**
+    - `headerLogo()`: su una `page` con `page_logo` popolato (allegato immagine valido) restituisce quello, altrimenti il logo positivo come oggi. Su articoli, archivi, ricerca e 404 resta il positivo.
+    - `headerMenu()` (nuovo): il menu da mostrare nell'header. Se la pagina ha un `page_menu` che esiste ancora, quel menu, anche se la location `primary_navigation` è vuota. Altrimenti la location `primary_navigation`, se ha un menu assegnato. Altrimenti niente nav.
+    - Test in `tests/Unit/AppComposerTest.php` per entrambi i metodi.
+  - **Header**: usa `headerMenu()` per decidere se e cosa stampare con `wp_nav_menu()` (stessi `menu_class` e markup). Alt, `sizes`, `loading`, `fetchpriority` e classi del logo invariati; `aria-label` della nav resta "Menu principale".
+  - **Footer** invariato: continua a usare i loghi delle Opzioni del tema.
+  - **GLOSSARY.md**: *Logo della pagina* e *Menu della pagina*, già aggiunti durante il grilling.
+  - **CONVENTIONS.md**: nella sezione sulle Opzioni del tema, una nota sui campi per pagina che sostituiscono logo e menu dell'header.
+  - **Esito della review** (due giri, prove sul sito locale):
+    - Le scelte del select non si popolano nelle schermate dei field group e si svuotano in `acf/prepare_field_for_export`: altrimenti gli ID dei menu del sito finivano in `acf-json` (con `wp acf json import` ed `export`).
+    - `headerMenu()` accetta un menu solo se esiste con quell'ID, sia per la pagina sia per la location: `wp_get_nav_menu_object()` cerca anche per slug e nome.
+    - `wp_nav_menu()` riceve menu e `theme_location` insieme: un menu senza voci non ripiega sull'elenco delle pagine. Resta un `<nav>` vuoto, come già con una primary senza voci.
+    - I filtri in `setup.php` e l'header non hanno test unitari: provati a runtime.
+- **Scartato**
+  - Nome `custom_logo`: coincide con il theme mod del Customizer tolto in M61.
+  - Location del tema al posto dei menu WordPress: ogni variante richiederebbe codice.
+  - Voce "Predefinito" nel select: il campo vuoto basta.
+  - Campi anche su articoli e CPT: per ora solo pagine.
+  - Header scuro per pagina: il logo della pagina è per sfondi chiari come il positivo.
 
 ## Già a posto (verificato)
 - I salt vengono da env.

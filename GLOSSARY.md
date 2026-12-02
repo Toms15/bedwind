@@ -41,3 +41,11 @@ _Avoid_: logo scuro, logo dark
 **Logo negativo**:
 La versione del logo per sfondi scuri.
 _Avoid_: logo chiaro, logo light, logo bianco
+
+**Logo della pagina**:
+Il logo che sostituisce il Logo positivo nell'header di una singola pagina; come il positivo, è pensato per sfondi chiari.
+_Avoid_: custom logo, logo personalizzato
+
+**Menu della pagina**:
+Il menu che sostituisce quello principale nell'header di una singola pagina.
+_Avoid_: custom menu, menu personalizzato

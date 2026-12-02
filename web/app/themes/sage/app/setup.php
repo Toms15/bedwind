@@ -238,26 +238,63 @@ add_filter('acf/settings/load_json', function ($paths) {
  * resources/scripts/acf-strings.js (vedi `npm run translate:pot`).
  *
  * Il text domain viene disattivato mentre i field group si modificano o si
- * salvano: nelle schermate admin ACF di `acf-field-group` e nelle azioni AJAX
- * dei field group ACF (`acf/field_group/*`, es. `acf/field_group/move_field`,
- * che carica i gruppi e lancia `acf/update_field_group`, così il local JSON
- * riscrive i file; lì `$typenow` è vuoto). In queste richieste ACF non salta
+ * salvano (is_editing_acf_field_groups()). In queste richieste ACF non salta
  * la traduzione, quindi con una lingua dell'admin diversa dall'italiano i
  * valori tradotti verrebbero mostrati nell'editor e riscritti in acf-json.
  *
  * @link https://www.advancedcustomfields.com/resources/acf-settings/
  */
 add_filter('acf/settings/l10n_textdomain', function () {
+    return is_editing_acf_field_groups() ? '' : 'sage';
+});
+
+/**
+ * Indica se la richiesta modifica o salva i field group ACF: le schermate
+ * admin ACF di `acf-field-group` e le azioni AJAX dei field group ACF
+ * (`acf/field_group/*`, es. `acf/field_group/move_field`, che carica i gruppi
+ * e lancia `acf/update_field_group`, così il local JSON riscrive i file; lì
+ * `$typenow` è vuoto). I campi caricati finiscono nell'editor e in acf-json.
+ */
+function is_editing_acf_field_groups(): bool
+{
     global $typenow;
 
-    $editing = (is_admin() && ($typenow ?? null) === 'acf-field-group')
+    return (is_admin() && ($typenow ?? null) === 'acf-field-group')
         || (wp_doing_ajax() && str_starts_with((string) ($_REQUEST['action'] ?? ''), 'acf/field_group/'));
+}
 
-    if ($editing) {
-        return '';
+/**
+ * Popola il select del menu della pagina (page_menu) con i menu WordPress, ID
+ * => nome, in ordine alfabetico (l'ordine di default di wp_get_nav_menus()).
+ *
+ * Non mentre si modificano i field group, o gli ID dei menu di questo sito
+ * finirebbero nell'editor del field group e nel database.
+ *
+ * @param  array<string, mixed>  $field  Il campo ACF.
+ * @return array<string, mixed>
+ */
+add_filter('acf/load_field/name=page_menu', function (array $field): array {
+    if (! is_editing_acf_field_groups()) {
+        $field['choices'] = wp_list_pluck(wp_get_nav_menus(), 'name', 'term_id');
     }
 
-    return 'sage';
+    return $field;
+});
+
+/**
+ * Svuota le scelte del menu della pagina (page_menu) in acf-json e negli
+ * export: con WP-CLI (`wp acf json import` ed `export`) il filtro qui sopra le
+ * popola, perché la richiesta non è una schermata dei field group.
+ *
+ * @param  array<string, mixed>  $field  Il campo ACF.
+ * @return array<string, mixed>
+ */
+add_filter('acf/prepare_field_for_export/type=select', function (array $field): array {
+    if ($field['name'] === 'page_menu') {
+        $field['choices'] = [];
+    }
+
+    return $field;
 });
 
 /**
